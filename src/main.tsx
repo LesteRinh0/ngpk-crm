@@ -260,7 +260,12 @@ const api = async (path: string, method = "GET", body?: any) => {
     body: body ? JSON.stringify(body) : undefined,
   });
   const d = await r.json();
-  if (!r.ok) throw Error(d.error || "Ошибка сервера");
+  if (!r.ok) {
+    if (r.status === 401 && !path.startsWith("/auth/") && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("ngpk-auth-required"));
+    }
+    throw Error(d.error || "Ошибка сервера");
+  }
   return d;
 };
 type PasswordFieldProps = {
@@ -403,6 +408,18 @@ function App() {
     setData(next);
     return next;
   };
+  useEffect(() => {
+    const handleAuthRequired = () => {
+      setAuthUser(null);
+      setEditMode(false);
+      setPrintersAccessGranted(false);
+      setSection("map");
+      setToast("Сеанс завершён. Войдите снова.");
+    };
+    window.addEventListener("ngpk-auth-required", handleAuthRequired);
+    return () => window.removeEventListener("ngpk-auth-required", handleAuthRequired);
+  }, []);
+
   useEffect(() => {
     refresh().catch((e) => setToast(e.message));
     let active = true;
