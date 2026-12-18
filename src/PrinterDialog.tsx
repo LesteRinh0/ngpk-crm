@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Check, ChevronDown, MapPin, Plus, Printer, X } from "lucide-react";
+import { Check, ChevronDown, MapPin, Minus, Plus, Printer, X } from "lucide-react";
 import { floorPlanRegistry, getBuildingSection } from "./plans/registry";
 import type { BuildingId, SectionId } from "./plans/types";
 type Item = { id: number; [key: string]: any };
@@ -386,19 +386,8 @@ export function PrinterDialog({
                     const value = e.target.value;
                     setModelBrand(value);
                     setModelId("");
-                    if (value === "__other__") {
-                      setNewBrand("");
-                      setNewModel(true);
-                    } else {
-                      setNewBrand(
-                        value &&
-                          !data.models.some(
-                            (m) => String(m.brand || "") === value,
-                          )
-                          ? value
-                          : "",
-                      );
-                    }
+                    setNewModel(value === "__other__");
+                    setNewBrand("");
                     setError("");
                   }}
                 >
@@ -441,19 +430,19 @@ export function PrinterDialog({
                 )}
               </label>
             </div>
-            <button
-              type="button"
-              className="new-model-trigger model-step-create"
-              onClick={() => {
-                setNewModel((v) => !v);
-                if (!newModel)
-                  setNewBrand(modelBrand !== "__other__" ? modelBrand : "");
-                setError("");
-              }}
-            >
-              <Plus size={14} />
-              {newModel ? "Скрыть форму" : "Создать новую модель"}
-            </button>
+            {modelBrand === "__other__" && (
+              <button
+                type="button"
+                className="new-model-trigger model-step-create"
+                onClick={() => {
+                  setNewModel((v) => !v);
+                  setError("");
+                }}
+              >
+                {newModel ? <Minus size={14} /> : <Plus size={14} />}
+                {newModel ? "Скрыть форму" : "Создать новую модель"}
+              </button>
+            )}
           </div>
           {newModel && (
             <div className="inline-model-form">
