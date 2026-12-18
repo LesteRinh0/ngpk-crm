@@ -59,6 +59,12 @@ try {
     assert(response.ok && body.ok && body.database === "neondb",
       `Ожидалась база neondb: HTTP ${response.status} ${JSON.stringify(body)}`);
   });
+  await check("login requires a display name", async () => {
+    await expectStatus("/rooms/verify-edit-password", "POST", {
+      password: editPassword,
+    }, 400);
+  });
+
   await check("editor and owner authentication", async () => {
     editorCookie = await authenticate("/rooms/verify-edit-password", editPassword, "NGPK Test Editor");
     ownerCookie = await authenticate("/printers/verify-management-password", adminPassword, "NGPK Test Owner");

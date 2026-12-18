@@ -59,6 +59,14 @@ The schema is in `server/schema.sql`; PostgreSQL-specific triggers are in `serve
 
 The API issues signed, HttpOnly session cookies after password verification. Editor and owner sessions have different permissions. Sessions expire after eight hours. Keep all passwords and the session signing key in the hosting provider's environment settings, not in source control.
 
+## Activity journal and staff display names
+
+Staff continue to use the existing shared `EDIT_PASSWORD`; the owner continues to use `ADMIN_PASSWORD`. No separate accounts or passwords are created. On the first protected action, each person enters a display name (up to 48 characters). The browser remembers that name locally and pre-fills it at the next sign-in.
+
+Successful sign-ins and successful create/update/move/delete/import/restore operations are recorded in the Neon `activity_log` table. For supported records, the journal stores before/after snapshots and a short summary. Open the map, use **Управление** with the owner password (or unlock the owner-only Printers section), then select **Журнал**. The API independently enforces owner-only access.
+
+**Identity note:** display names are self-declared labels, not verified identities. Anyone with the shared editor password can choose any display name. The log reliably records which name and role were attached to a signed browser session, but it does not prove a real-world person's identity. Sessions expire after eight hours. Older sessions without a display name must sign in again.
+
 ## Vercel deployment
 
 This repository uses Vercel's native **Express** integration. The root `index.ts` exports the PostgreSQL Express app from `server/pg-index.ts` as one Vercel Function. The app serves Vite output and public assets from `public/`, then falls back to `index.html` for client-side routes.

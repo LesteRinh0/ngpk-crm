@@ -458,6 +458,14 @@ function App() {
     }
     await api(path, "POST", { password, displayName });
     setActorName(displayName);
+    if (
+      path.endsWith("/verify-edit-password") ||
+      path.endsWith("/verify-add-password")
+    ) {
+      // A new editor login replaces any previous owner session in this browser.
+      setPrintersAccessGranted(false);
+      setEditMode(false);
+    }
     try {
       window.localStorage.setItem(DISPLAY_NAME_STORAGE_KEY, displayName);
     } catch {
