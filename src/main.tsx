@@ -716,7 +716,7 @@ function App() {
     });
     if (!approved) return;
     try {
-      await api(`/admin/users/${user.id}`, "PATCH", { isActive: nextActive } as { isActive: boolean });
+      await api(`/admin/users/${user.id}`, "PATCH", { isActive: nextActive });
       await loadStaff();
     } catch (error: any) {
       setStaffError(error.message || "Не удалось изменить статус учётной записи");
