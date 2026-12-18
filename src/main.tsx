@@ -29,7 +29,6 @@ import {
   Users,
   LogOut,
   UserPlus,
-  LogIn,
 } from "lucide-react";
 import "./style.css";
 import { MapView } from "./MapView";
@@ -1197,7 +1196,7 @@ function App() {
             </div>
           ) : (
             <button type="button" className="account-login-btn" onClick={() => setAccountLoginOpen(true)}>
-              <LogIn size={15} />
+              <Users size={15} />
               Войти
             </button>
           )}
@@ -2901,7 +2900,7 @@ function App() {
                 Отмена
               </button>
               <button className="primary-btn" type="submit" disabled={passwordBusy}>
-                <LogIn size={15} />
+                <Users size={15} />
                 {passwordBusy ? "Входим…" : "Войти"}
               </button>
             </div>
