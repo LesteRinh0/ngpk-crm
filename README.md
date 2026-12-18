@@ -61,18 +61,18 @@ The API issues signed, HttpOnly session cookies after password verification. Edi
 
 ## Vercel deployment
 
-This repository uses **Vite** for the static frontend and a Vercel Node.js Function for the Express API. The catch-all function in `api/[...path].ts` forwards `/api/*` requests to the existing PostgreSQL Express app in `server/pg-index.ts`.
+This repository uses Vercel's native **Express** integration. The root `index.ts` exports the PostgreSQL Express app from `server/pg-index.ts` as one Vercel Function. Static Vite output is copied to `public/` and served through Vercel's CDN.
 
 In Vercel Project Settings:
-- Framework Preset: **Vite**.
-- Build Command: `npm run build`.
-- Output Directory: `dist`.
+- Framework Preset: **Express** (or **Other** if Express is not offered).
+- Build Command: `npm run build:vercel`.
+- Output Directory: leave empty.
 - Install Command: `npm ci`.
 - Root Directory: leave empty.
 
 Set these Environment Variables for Production (and Preview, if used): `DATABASE_URL`, `EDIT_PASSWORD`, and `ADMIN_PASSWORD`. `MAP_PASSWORD` is optional and defaults to `ADMIN_PASSWORD`. `SESSION_SECRET` is strongly recommended as an independent random signing key; if omitted, the API derives one from the two passwords.
 
-The static frontend and API Functions share the same origin. The existing browser requests to `/api/*` therefore remain same-origin. For local development, continue using `npm run dev`.
+Vercel serves the static frontend from `public/` and sends API requests to the Express Function. For local development, continue using `npm run dev`.
 
 ## Data and secrets
 

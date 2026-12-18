@@ -13,7 +13,8 @@
     "server:sqlite:dev": "tsx watch server/index.ts",
     "check:types": "tsc --noEmit",
     "test:pg:integration": "tsx server/pg-integration-test.ts",
-    "start": "tsx server/pg-index.ts"
+    "start": "tsx server/pg-index.ts",
+    "build:vercel": "node scripts/build-vercel.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
