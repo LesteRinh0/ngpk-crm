@@ -69,7 +69,7 @@ In Vercel Project Settings:
 - Output Directory: leave empty.
 - Root Directory: leave empty.
 
-Set these Environment Variables for Production and Preview as required: `DATABASE_URL`, `EDIT_PASSWORD`, `ADMIN_PASSWORD`, `MAP_PASSWORD`, and `SESSION_SECRET`. Vercel supplies `VERCEL=1`; do not set `PG_API_PORT` or `PORT`.
+Required Environment Variables for Production (and Preview, if you use it): `DATABASE_URL`, `EDIT_PASSWORD`, and `ADMIN_PASSWORD`. `MAP_PASSWORD` is optional and defaults to `ADMIN_PASSWORD`. `SESSION_SECRET` is strongly recommended as an independent random signing key; if omitted, the API derives one from the two passwords. Vercel supplies `VERCEL=1`; do not set `PG_API_PORT` or `PORT`.
 
 The Vercel Function and static frontend share one origin, so the existing browser requests to `/api/*` remain same-origin. For local development, continue using `npm run dev`.
 
