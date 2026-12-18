@@ -28,6 +28,8 @@ app.use(express.json({ limit: "15mb" }));
 // requires an active staff account and a signed HttpOnly session cookie.
 // -----------------------------------------------------------------------------
 const SESSION_COOKIE = "ngpk_session";
+const STAFF_COOKIE = "ngpk_staff";
+const STAFF_SESSION_TTL_SECONDS = 24 * 60 * 60;
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
 const adminPassword = String(process.env.ADMIN_PASSWORD || "");
 const legacyEditPassword = String(process.env.EDIT_PASSWORD || "");
@@ -157,8 +159,24 @@ function signSession(session: UserSession): string {
 }
 
 function readSession(req: express.Request): UserSession | null {
-  const cookie = String(req.headers.cookie || "").split(";").map(x => x.trim())
-    .find(x => x.startsWith(`${SESSION_COOKIE}=`));
+  const cookies = String(req.headers.cookie || "").split(";").map(x => x.trim());
+  const staffCookie = cookies.find(x => x.startsWith(`${STAFF_COOKIE}=`));
+  if (staffCookie) {
+    try {
+      const token = decodeURIComponent(staffCookie.slice(STAFF_COOKIE.length + 1));
+      const [payload, signature] = token.split(".");
+      if (!payload || !signature) return null;
+      const expected = createHmac("sha256", sessionSecret).update(payload).digest();
+      const actual = Buffer.from(signature, "base64url");
+      if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
+      const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+      if (data.kind !== "staff" || !data.displayName || Number(data.exp) < Math.floor(Date.now() / 1000)) return null;
+      const displayName = normalizeDisplayName(data.displayName);
+      return { userId: "shared-staff", username: displayName, role: "editor", exp: Number(data.exp), displayName, sessionId: String(data.sessionId || "") };
+    } catch { return null; }
+  }
+
+  const cookie = cookies.find(x => x.startsWith(`${SESSION_COOKIE}=`));
   if (!cookie) return null;
   try {
     const token = decodeURIComponent(cookie.slice(SESSION_COOKIE.length + 1));
@@ -187,7 +205,25 @@ function readSession(req: express.Request): UserSession | null {
     return null;
   }
 }
-
+function issueStaffSession(res: express.Response, displayName: string): UserSession {
+  const session: UserSession = {
+    userId: "shared-staff",
+    username: displayName,
+    role: "editor",
+    displayName,
+    sessionId: randomUUID(),
+    exp: Math.floor(Date.now() / 1000) + STAFF_SESSION_TTL_SECONDS,
+  };
+  const payload = Buffer.from(JSON.stringify({ kind: "staff", displayName, sessionId: session.sessionId, exp: session.exp })).toString("base64url");
+  const signature = createHmac("sha256", sessionSecret).update(payload).digest("base64url");
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  res.append("Set-Cookie", `${STAFF_COOKIE}=${encodeURIComponent(`${payload}.${signature}`)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${STAFF_SESSION_TTL_SECONDS}${secure}`);
+  return session;
+}
+function clearStaffSession(res: express.Response): void {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  res.append("Set-Cookie", `${STAFF_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`);
+}
 function createSession(user: {
   id: string | number;
   username: string;
@@ -243,11 +279,14 @@ async function writeAccess(req: express.Request, res: express.Response, next: ex
       path.startsWith("/api/auth/") ||
       path.endsWith("/import-preview") ||
       path.endsWith("/external-preview")) return next();
+  const session = readSession(req);
+  if (session?.userId === "shared-staff") return next();
   try {
     const active = await getActiveSessionUser(req);
     if (!active) {
       clearSession(res);
-      return res.status(401).json({ error: "Войдите под своей учётной записью, чтобы продолжить." });
+      clearStaffSession(res);
+      return res.status(401).json({ error: "Сеанс завершён. Введите ФИО и общий пароль." });
     }
     next();
   } catch (error) {
@@ -258,6 +297,20 @@ async function writeAccess(req: express.Request, res: express.Response, next: ex
 app.use(writeAccess);
 app.use(createActivityAuditMiddleware(pool, (req) => readSession(req)));
 
+app.get("/api/auth/staff-status", (req, res) => {
+  const session = readSession(req);
+  if (!session) return res.json({ authenticated: false });
+  res.json({ authenticated: true, user: { displayName: session.displayName, expiresAt: session.exp } });
+});
+app.post("/api/auth/staff-login", (req, res) => {
+  const displayName = normalizeDisplayName(req.body?.displayName);
+  if (!displayName) return res.status(400).json({ error: "Укажите ФИО сотрудника." });
+  if (!passwordMatches(req.body?.password, legacyEditPassword)) {
+    return res.status(401).json({ error: "Неверный общий пароль сотрудников." });
+  }
+  const session = issueStaffSession(res, displayName);
+  res.json({ ok: true, user: { displayName, expiresAt: session.exp } });
+});
 app.get("/api/auth/status", async (_req, res) => {
   try {
     await ensureUsersTable();
@@ -388,6 +441,8 @@ app.post("/api/auth/login", async (req, res) => {
 
 app.post("/api/auth/logout", (_req, res) => {
   clearSession(res);
+  clearStaffSession(res);
+  clearAdminAccess(res);
   res.json({ ok: true });
 });
 
