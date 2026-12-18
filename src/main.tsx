@@ -370,7 +370,8 @@ function App() {
     refresh().catch((e) => setToast(e.message));
     api("/auth/admin-status").then((result) => {
       setPrintersAccessGranted(Boolean(result.admin));
-    }).catch(() => setPrintersAccessGranted(false));
+      setEditMode(Boolean(result.admin));
+    }).catch(() => { setPrintersAccessGranted(false); setEditMode(false); });
     api("/auth/staff-status").then((result) => {
       if (result.authenticated && result.user?.displayName) {
         setActorName(result.user.displayName);
@@ -2316,6 +2317,7 @@ function App() {
               try {
                 await api("/printers/verify-add-password", "POST", { password: printerPassword });
                 setPrintersAccessGranted(true);
+                setEditMode(true);
                 setPrinterPasswordOpen(false);
                 setPrinterPassword("");
                 setRoom(pendingPrinterRoom);
@@ -2412,6 +2414,7 @@ function App() {
               try {
                 await api("/printers/verify-management-password", "POST", { password: printersTabPassword });
                 setPrintersAccessGranted(true);
+                setEditMode(true);
                 setPrintersTabPasswordOpen(false);
                 setPrintersTabPassword("");
                 setSection("printers");
