@@ -331,7 +331,7 @@ function App() {
   const [adminLoginOpen, setAdminLoginOpen] = useState(false);
   const [adminPassword, setAdminPassword] = useState("");
   const [adminLoginError, setAdminLoginError] = useState("");
-  const [pendingAdminAction, setPendingAdminAction] = useState<"printers" | null>(null);
+  const [pendingAdminAction, setPendingAdminAction] = useState<"printers" | "new-printer" | null>(null);
   const [pendingOwnerSection, setPendingOwnerSection] = useState(false);
   const [bootstrapAdminPassword, setBootstrapAdminPassword] = useState("");
   const [bootstrapUsername, setBootstrapUsername] = useState("");
@@ -571,6 +571,13 @@ function App() {
     setAdminPassword("");
     setAdminLoginError("");
     if (pendingAdminAction === "printers") { setSection("printers"); setPendingAdminAction(null); }
+    else if (pendingAdminAction === "new-printer") {
+      setRoom(pendingPrinterRoom);
+      setEditing(null);
+      setModal("printer");
+      setPendingPrinterRoom(null);
+      setPendingAdminAction(null);
+    }
     say("Доступ администратора открыт до закрытия браузера");
   };
 
@@ -1182,23 +1189,17 @@ function App() {
   };
 
   const requestNewPrinter = (targetRoom: Item | null = null) => {
-    if (authUser) {
-      setEditMode(true);
-      setRoom(targetRoom);
-      setEditing(null);
-      setModal("printer");
-      return;
-    }
-    if (editMode) {
-      setRoom(targetRoom);
-      setEditing(null);
-      setModal("printer");
-      return;
-    }
     setPendingPrinterRoom(targetRoom);
-    setPrinterPassword("");
-    setPrinterPasswordError("");
-    setPrinterPasswordOpen(true);
+    if (printersAccessGranted) {
+      setRoom(targetRoom);
+      setEditing(null);
+      setModal("printer");
+      return;
+    }
+    setPendingAdminAction("new-printer");
+    setAdminLoginError("");
+    setAdminPassword("");
+    setAdminLoginOpen(true);
   };
 
   return (
