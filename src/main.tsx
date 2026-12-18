@@ -64,7 +64,7 @@ type ActivityEntry = {
   created_at: string;
 };
 
-const AUTH_USERNAME_STORAGE_KEY = "ngpk-crm-auth-username-v1";
+const AUTH_USERNAME_STORAGE_KEY = "ngpk-crm-auth-display-name-v2";
 
 type AuthUser = {
   id: string;
@@ -418,6 +418,7 @@ function App() {
       setEditMode(false);
       setPrintersAccessGranted(false);
       setSection("map");
+      setAccountLoginOpen(true);
       setToast("Сеанс завершён. Войдите снова.");
     };
     window.addEventListener("ngpk-auth-required", handleAuthRequired);
