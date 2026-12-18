@@ -106,6 +106,8 @@ function writeAccess(req: express.Request, res: express.Response, next: express.
   if (req.method === "OPTIONS") return next();
   const session = readSession(req);
   if (!session) return res.status(401).json({ error: "Требуется подтверждение доступа. Введите пароль редактирования." });
+  if (!session.displayName)
+    return res.status(401).json({ error: "Сеанс устарел. Войдите повторно и укажите имя для журнала действий." });
   const ownerOnly =
     (req.method === "POST" && path === "/api/admin/restore-room-labels") ||
     (path.startsWith("/api/printers/") && req.method !== "POST" && /^[0-9]+$/.test(path.slice("/api/printers/".length)));
