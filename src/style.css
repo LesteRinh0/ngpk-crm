@@ -10714,7 +10714,7 @@ button.active:not(.status-dot),
     font-size: 12px;
   }
   .mobile-rooms-closed .map-side {
-    max-height: 112px !important;
+    max-height: 122px !important;
   }
   .mobile-rooms-closed .map-side > :not(.mobile-rooms-header):not(.map-side-building-picker):not(.room-info) {
     display: none !important;

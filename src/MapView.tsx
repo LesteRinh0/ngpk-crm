@@ -1320,24 +1320,6 @@ export function MapView({
               </label>
             </div>
             <h1>
-              <span className="mobile-stage-floor-select">
-                <select
-                  aria-label="Выбрать этаж"
-                  value={floor}
-                  onChange={(e) => {
-                    setFloor(Number(e.target.value));
-                    setRoom(null);
-                    setPrinter(null);
-                  }}
-                >
-                  {allowedFloors.map((floorNumber) => (
-                    <option key={floorNumber} value={floorNumber}>
-                      {floorNumber === 0 ? "0 этаж" : `${floorNumber} этаж`}
-                    </option>
-                  ))}
-                </select>
-              </span>
-              <i>/</i>
               {getBuildingSection(building as BuildingId, part as SectionId)
                 ?.name || "Часть здания"}
               <i>/</i>
