@@ -968,28 +968,17 @@ function App() {
       });
   };
   const requestRoomEdit = (targetRoom: Item) => {
-    if (editMode) {
-      setEditing(targetRoom);
-      setModal("room");
-      return;
-    }
-    setPendingRoomEdit(targetRoom);
-    setRoomEditPassword("");
-    setRoomEditPasswordError("");
-    setRoomEditPasswordOpen(true);
+    // Room number/name edits are ordinary staff work; the 24-hour staff
+    // session is enforced by the API, without requesting admin access.
+    setEditing(targetRoom);
+    setModal("room");
   };
 
   const requestNewPrinter = (targetRoom: Item | null = null) => {
-    if (printersAccessGranted) {
-      setRoom(targetRoom);
-      setEditing(null);
-      setModal("printer");
-      return;
-    }
-    setPendingPrinterRoom(targetRoom);
-    setPrinterPassword("");
-    setPrinterPasswordError("");
-    setPrinterPasswordOpen(true);
+    // Registering a printer in a room only requires the normal staff sign-in.
+    setRoom(targetRoom);
+    setEditing(null);
+    setModal("printer");
   };
 
   return (
