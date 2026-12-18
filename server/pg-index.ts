@@ -455,7 +455,7 @@ app.get("/api/admin/activity", async (req, res) => {
     const offset = Math.max(0, Number(req.query.offset) || 0);
     const [items, count] = await Promise.all([
       pool.query(
-        `SELECT id, actor_name, actor_role, action, entity_type, entity_id, summary,
+        `SELECT id, actor_user_id, actor_username, actor_name, actor_role, action, entity_type, entity_id, summary,
                 before_data, after_data, request_data, request_method, request_path, created_at
            FROM activity_log
           ORDER BY created_at DESC, id DESC
