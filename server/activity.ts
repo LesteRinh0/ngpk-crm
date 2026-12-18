@@ -2,6 +2,8 @@ import type { Request, Response, NextFunction, RequestHandler } from "express";
 import type { Pool } from "pg";
 
 export type ActivitySession = {
+  userId: string;
+  username: string;
   role: "editor" | "owner";
   displayName: string;
   sessionId: string;
@@ -46,8 +48,13 @@ export async function ensureActivityTable(pool: Pool): Promise<void> {
       await pool.query(
         "CREATE INDEX IF NOT EXISTS idx_activity_log_created_at ON activity_log (created_at DESC)",
       );
+      await pool.query("ALTER TABLE activity_log ADD COLUMN IF NOT EXISTS actor_user_id TEXT NOT NULL DEFAULT ''");
+      await pool.query("ALTER TABLE activity_log ADD COLUMN IF NOT EXISTS actor_username TEXT NOT NULL DEFAULT ''");
       await pool.query(
         "CREATE INDEX IF NOT EXISTS idx_activity_log_actor_name ON activity_log (actor_name, created_at DESC)",
+      );
+      await pool.query(
+        "CREATE INDEX IF NOT EXISTS idx_activity_log_actor_username ON activity_log (actor_username, created_at DESC)",
       );
     })().catch((error) => {
       tableReady = null;
@@ -61,11 +68,13 @@ export async function writeActivity(pool: Pool, input: ActivityInput): Promise<v
   await ensureActivityTable(pool);
   await pool.query(
     `INSERT INTO activity_log
-      (session_id,actor_name,actor_role,action,entity_type,entity_id,summary,
+      (session_id,actor_user_id,actor_username,actor_name,actor_role,action,entity_type,entity_id,summary,
        before_data,after_data,request_data,request_method,request_path)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
     [
       input.session.sessionId,
+      input.session.userId,
+      input.session.username,
       input.session.displayName,
       input.session.role,
       input.action,
