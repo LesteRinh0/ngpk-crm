@@ -2,11 +2,15 @@ node_modules/
 dist/
 .npm-cache/
 tsconfig.tsbuildinfo
+
+# Environment secrets
 .env
 .env.*
+!.env.example
 
-
-# Local SQLite databases and backups
+# Local databases, exports and backups
 data/*.sqlite
 data/*.sqlite-*
+data/*.db
+data/*.db-*
 data/printoffice-export.json
