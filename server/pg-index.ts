@@ -89,11 +89,26 @@ function hashUserPassword(password: string): string {
 
 function verifyUserPassword(password: string, stored: string): boolean {
   try {
-    const [scheme, saltHex, hashHex] = String(stored || "").split("$");
-    if (scheme !== "scrypt" || !saltHex || !hashHex) return false;
+    const value = String(stored || "");
+    let saltHex = "";
+    let hashHex = "";
+
+    if (value.startsWith("scrypt$")) {
+      const parts = value.split("$");
+      if (parts.length !== 3) return false;
+      saltHex = parts[1];
+      hashHex = parts[2];
+    } else if (value.startsWith("scrypt") && value.length === 6 + 32 + 128) {
+      // Compatibility with hashes created before the delimiter fix.
+      saltHex = value.slice(6, 38);
+      hashHex = value.slice(38);
+    } else {
+      return false;
+    }
+
+    if (!/^[a-f0-9]{32}$/i.test(saltHex) || !/^[a-f0-9]{128}$/i.test(hashHex)) return false;
     const salt = Buffer.from(saltHex, "hex");
     const expected = Buffer.from(hashHex, "hex");
-    if (salt.length !== 16 || expected.length !== 64) return false;
     const actual = scryptSync(password, salt, expected.length);
     return timingSafeEqual(actual, expected);
   } catch {
