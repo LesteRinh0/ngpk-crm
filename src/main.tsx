@@ -682,9 +682,9 @@ function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand" aria-label="NGPK CRM">
+        <div className="brand" aria-label="НГПК">
           <img className="brandmark" src="/ngpk-logo.webp" alt="Логотип НГПК" />
-          <span className="brand-name">NGPK CRM</span>
+          <span className="brand-name">НГПК</span>
         </div>
         <div className="nav">
           {[
@@ -2144,7 +2144,7 @@ function App() {
       )}
       <div className="keyboard-hint">
         <Command size={12} />
-        NGPK CRM · локальный режим
+        НГПК · локальный режим
       </div>
     </div>
   );
