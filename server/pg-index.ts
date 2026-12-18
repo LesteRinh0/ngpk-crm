@@ -81,7 +81,7 @@ function passwordMatches(input: unknown, expected: string): boolean {
 function hashUserPassword(password: string): string {
   const salt = randomBytes(16);
   const derived = scryptSync(password, salt, 64);
-  return `scrypt${salt.toString("hex")}${derived.toString("hex")}`;
+  return "scrypt$" + salt.toString("hex") + "$" + derived.toString("hex");
 }
 
 function verifyUserPassword(password: string, stored: string): boolean {
