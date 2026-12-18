@@ -15,3 +15,7 @@ data/*.sqlite-*
 data/*.db
 data/*.db-*
 data/printoffice-export.json
+
+# Generated Vite output for Vercel Express deployment
+public/index.html
+public/assets/

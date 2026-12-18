@@ -59,13 +59,19 @@ The schema is in `server/schema.sql`; PostgreSQL-specific triggers are in `serve
 
 The API issues signed, HttpOnly session cookies after password verification. Editor and owner sessions have different permissions. Sessions expire after eight hours. Keep all passwords and the session signing key in the hosting provider's environment settings, not in source control.
 
-## Deployment note
+## Vercel deployment
 
-The API listens on the hosting platform's `PORT` when supplied, otherwise on `PG_API_PORT` (default `3002`). The production API start command is `npm start`; locally, `npm run dev` starts the API in watch mode together with Vite. The health endpoint is `/api/health`.
+The Vercel entrypoint is the root `index.ts`, which exports the Express PostgreSQL API as a Vercel Function. The frontend is built with Vite and copied into `public/` for Vercel's CDN.
 
-A Render Blueprint is provided in `render.yaml`. Add the secret environment variables in the Render dashboard when prompted.
+In Vercel Project Settings:
+- Framework Preset: **Express** (or **Other** if Express is not offered in the selector).
+- Build Command: `npm run build:vercel`.
+- Output Directory: leave empty.
+- Root Directory: leave empty.
 
-The frontend calls `/api` on its own origin; when deploying the frontend and API as separate services, configure a production rewrite/proxy from `/api` to the deployed API URL before publishing the frontend.
+Set these Environment Variables for Production and Preview as required: `DATABASE_URL`, `EDIT_PASSWORD`, `ADMIN_PASSWORD`, `MAP_PASSWORD`, and `SESSION_SECRET`. Vercel supplies `VERCEL=1`; do not set `PG_API_PORT` or `PORT`.
+
+The Vercel Function and static frontend share one origin, so the existing browser requests to `/api/*` remain same-origin. For local development, continue using `npm run dev`.
 
 ## Data and secrets
 

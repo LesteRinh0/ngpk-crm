@@ -1063,8 +1063,13 @@ app.post("/api/catalog/import-commit", async (req, res) => {
 });
 
 
-const port = Number(process.env.PORT || process.env.PG_API_PORT || 3002);
+export default app;
 
-app.listen(port, "0.0.0.0", () => {
-  console.log(`NGPK PostgreSQL API: http://localhost:${port}`);
-});
+// Local development runs this file directly. Vercel imports the Express app
+// through the root index.ts entrypoint and manages the serverless lifecycle.
+if (process.env.VERCEL !== "1") {
+  const port = Number(process.env.PORT || process.env.PG_API_PORT || 3002);
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`NGPK PostgreSQL API: http://localhost:${port}`);
+  });
+}
