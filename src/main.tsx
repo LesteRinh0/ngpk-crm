@@ -991,7 +991,7 @@ function App() {
               label="Общий пароль"
               value={staffLoginPassword}
               onChange={setStaffLoginPassword}
-              placeholder="Введите EDIT_PASSWORD"
+              placeholder="Введите пароль"
             />
             {staffLoginError && <p className="form-error" role="alert">{staffLoginError}</p>}
             <div className="modal-actions">
