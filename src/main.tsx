@@ -544,6 +544,160 @@ function App() {
     }
     return user;
   };
+
+  const persistSavedUsername = (username: string) => {
+    setLoginUsername(username);
+    try { window.localStorage.setItem(AUTH_USERNAME_STORAGE_KEY, username); } catch {}
+  };
+
+  const bootstrapOwner = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setBootstrapError("");
+    setBootstrapBusy(true);
+    try {
+      const result = await api("/auth/bootstrap-owner", "POST", {
+        bootstrapPassword: bootstrapAdminPassword,
+        username: bootstrapUsername,
+        displayName: bootstrapDisplayName,
+        password: bootstrapPassword,
+      });
+      const user = {
+        username: result.user.username,
+        displayName: result.user.displayName,
+        role: "owner",
+        id: "",
+      } as AuthUser;
+      setAuthUser(user);
+      setEditMode(true);
+      setPrintersAccessGranted(true);
+      setAuthSetupRequired(false);
+      persistSavedUsername(user.username);
+      setBootstrapAdminPassword("");
+      setBootstrapPassword("");
+      say("Учётная запись владельца создана");
+    } catch (error: any) {
+      setBootstrapError(error.message || "Не удалось создать владельца");
+    } finally {
+      setBootstrapBusy(false);
+    }
+  };
+
+  const submitAccountLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setAccountLoginError("");
+    setPasswordBusy(true);
+    try {
+      await loginWithAccount(accountLoginPassword);
+      setAccountLoginOpen(false);
+      setAccountLoginPassword("");
+      say("Вход выполнен");
+    } catch (error: any) {
+      setAccountLoginError(error.message || "Не удалось войти");
+      setAccountLoginPassword("");
+    } finally {
+      setPasswordBusy(false);
+    }
+  };
+
+  const logoutAccount = async () => {
+    try { await api("/auth/logout", "POST", {}); } catch {}
+    setAuthUser(null);
+    setEditMode(false);
+    setPrintersAccessGranted(false);
+    setSection("map");
+    setAccountLoginOpen(false);
+    setAccountLoginPassword("");
+    setRoom(null);
+    setPrinter(null);
+    say("Вы вышли из системы");
+  };
+
+  const loadStaff = async () => {
+    setStaffLoading(true);
+    setStaffError("");
+    try {
+      const result = await api("/admin/users");
+      setStaffRows(Array.isArray(result.items) ? result.items : []);
+    } catch (error: any) {
+      setStaffError(error.message || "Не удалось загрузить сотрудников");
+    } finally {
+      setStaffLoading(false);
+    }
+  };
+
+  const openNewStaffForm = () => {
+    setStaffEditingId(null);
+    setStaffUsername("");
+    setStaffDisplayName("");
+    setStaffPassword("");
+    setStaffRole("editor");
+    setStaffActive(true);
+    setStaffError("");
+    setStaffFormOpen(true);
+  };
+
+  const openStaffEditor = (user: StaffEntry) => {
+    setStaffEditingId(user.id);
+    setStaffUsername(user.username);
+    setStaffDisplayName(user.display_name);
+    setStaffPassword("");
+    setStaffRole(user.role);
+    setStaffActive(user.is_active);
+    setStaffError("");
+    setStaffFormOpen(true);
+  };
+
+  const saveStaff = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setStaffError("");
+    setStaffSaving(true);
+    try {
+      const payload: any = {
+        username: staffUsername.trim(),
+        displayName: staffDisplayName.trim(),
+        role: staffRole,
+        isActive: staffActive,
+      };
+      if (staffPassword) payload.password = staffPassword;
+      await api(
+        staffEditingId ? `/admin/users/${staffEditingId}` : "/admin/users",
+        staffEditingId ? "PATCH" : "POST",
+        payload,
+      );
+      setStaffFormOpen(false);
+      setStaffPassword("");
+      await loadStaff();
+      say(staffEditingId ? "Учётная запись обновлена" : "Сотрудник добавлен");
+    } catch (error: any) {
+      setStaffError(error.message || "Не удалось сохранить учётную запись");
+    } finally {
+      setStaffSaving(false);
+    }
+  };
+
+  const toggleStaffActive = async (user: StaffEntry) => {
+    const nextActive = !user.is_active;
+    const approved = await askConfirmation({
+      title: nextActive ? "Включить учётную запись?" : "Отключить учётную запись?",
+      message: nextActive
+        ? `Сотрудник ${user.display_name} снова сможет входить в CRM.`
+        : `Сотрудник ${user.display_name} больше не сможет входить. Его история действий сохранится.`,
+      confirmLabel: nextActive ? "Включить" : "Отключить",
+      destructive: !nextActive,
+    });
+    if (!approved) return;
+    try {
+      await api(`/admin/users/${user.id}`, "PATCH", { isActive: nextActive });
+      await loadStaff();
+    } catch (error: any) {
+      setStaffError(error.message || "Не удалось изменить статус учётной записи");
+    }
+  };
+
+  useEffect(() => {
+    if (section === "users" && authUser?.role === "owner") loadStaff();
+  }, [section, authUser?.role]);
+
   const requestPrintersAccess = () => {
     if (printersAccessGranted) {
       setSection("printers");
