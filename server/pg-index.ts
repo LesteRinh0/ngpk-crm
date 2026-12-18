@@ -1,6 +1,6 @@
 
 import express from "express";
-import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { pool } from "./database.ts";
 import { searchExternalCatalog } from "./catalogSources.ts";
 import { createActivityAuditMiddleware, ensureActivityTable, writeActivity } from "./activity.ts";
@@ -445,11 +445,11 @@ app.patch("/api/admin/users/:id", async (req, res) => {
 });
 
 app.get("/api/admin/activity", async (req, res) => {
-  const session = readSession(req);
-  if (!session || session.role !== "owner") {
-    return res.status(403).json({ error: "Журнал доступен только владельцу." });
-  }
   try {
+    const active = await getActiveSessionUser(req);
+    if (!active || active.session.role !== "owner") {
+      return res.status(403).json({ error: "Журнал доступен только владельцу." });
+    }
     await ensureActivityTable(pool);
     const limit = Math.max(1, Math.min(200, Number(req.query.limit) || 100));
     const offset = Math.max(0, Number(req.query.offset) || 0);
