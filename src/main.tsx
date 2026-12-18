@@ -30,6 +30,46 @@ import "./style.css";
 import { MapView } from "./MapView";
 import { floorPlanRegistry, getAvailableFloors } from "./plans/registry";
 import type { BuildingId, SectionId } from "./plans/types";
+
+type SavedMapLocation = {
+  building: BuildingId;
+  part: SectionId;
+  floor: number;
+};
+
+const MAP_LOCATION_STORAGE_KEY = "ngpk-crm-map-location-v1";
+const DEFAULT_MAP_LOCATION: SavedMapLocation = {
+  building: 1,
+  part: "main",
+  floor: 1,
+};
+
+function readSavedMapLocation(): SavedMapLocation {
+  if (typeof window === "undefined") return DEFAULT_MAP_LOCATION;
+
+  try {
+    const raw = window.localStorage.getItem(MAP_LOCATION_STORAGE_KEY);
+    if (!raw) return DEFAULT_MAP_LOCATION;
+
+    const saved = JSON.parse(raw) as Partial<SavedMapLocation>;
+    const building = Number(saved.building) as BuildingId;
+    const part = String(saved.part || "main") as SectionId;
+    const allowedFloors = getAvailableFloors(building, part);
+
+    if (!allowedFloors.length) return DEFAULT_MAP_LOCATION;
+
+    const requestedFloor = Number(saved.floor);
+    const floor = allowedFloors.includes(requestedFloor)
+      ? requestedFloor
+      : allowedFloors[0];
+
+    return { building, part, floor };
+  } catch {
+    // Storage may be disabled or contain an old/corrupted value.
+    return DEFAULT_MAP_LOCATION;
+  }
+}
+
 import { PrinterDialog } from "./PrinterDialog";
 import { CatalogTools } from "./CatalogTools";
 type Item = { id: number; [k: string]: any };
@@ -121,11 +161,12 @@ type ConfirmationOptions = {
 };
 
 function App() {
+  const [initialMapLocation] = useState(readSavedMapLocation);
   const [data, setData] = useState<Data | null>(null),
     [section, setSection] = useState("map"),
-    [building, setBuilding] = useState(1),
-    [part, setPart] = useState("main"),
-    [floor, setFloor] = useState(1),
+    [building, setBuilding] = useState(initialMapLocation.building),
+    [part, setPart] = useState(initialMapLocation.part),
+    [floor, setFloor] = useState(initialMapLocation.floor),
     [room, setRoom] = useState<Item | null>(null),
     [printer, setPrinter] = useState<Item | null>(null),
     [selectedPrinterId, setSelectedPrinterId] = useState<number | null>(null),
@@ -187,6 +228,23 @@ function App() {
     );
     if (allowed.length === 0) return;
     if (!allowed.includes(floor)) setFloor(allowed[0]);
+  }, [building, part, floor]);
+
+  // Keep the map position local to this browser profile; it is never sent to Neon.
+  useEffect(() => {
+    try {
+      const location: SavedMapLocation = {
+        building: building as BuildingId,
+        part: part as SectionId,
+        floor,
+      };
+      window.localStorage.setItem(
+        MAP_LOCATION_STORAGE_KEY,
+        JSON.stringify(location),
+      );
+    } catch {
+      // The app remains usable when browser storage is unavailable or full.
+    }
   }, [building, part, floor]);
   useEffect(() => {
     if (selectedPrinterId === null) {
