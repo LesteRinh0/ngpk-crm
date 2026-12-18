@@ -343,6 +343,7 @@ export function createActivityAuditMiddleware(
 
     const path = req.path;
     if (
+      path.startsWith("/api/auth/") ||
       path.endsWith("/verify-edit-password") ||
       path.endsWith("/verify-add-password") ||
       path.endsWith("/verify-management-password") ||
