@@ -1353,6 +1353,9 @@ for (const adminPath of [
     return res.json({ ok: true, admin: true });
   });
 }
+app.get("/api/auth/admin-status", (req, res) => {
+  res.json({ admin: readAdminAccess(req) });
+});
 app.post("/api/auth/admin-logout", (_req, res) => {
   clearAdminAccess(res);
   res.json({ ok: true });
