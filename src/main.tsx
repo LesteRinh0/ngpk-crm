@@ -2870,6 +2870,84 @@ function App() {
           </form>
         </div>
       )}
+      {accountLoginOpen && !authUser && !authSetupRequired && (
+        <div className="modal-backdrop map-password-backdrop" onMouseDown={(e) => {
+          if (e.target === e.currentTarget && !passwordBusy) {
+            setAccountLoginOpen(false);
+            setAccountLoginPassword("");
+            setAccountLoginError("");
+          }
+        }}>
+          <form className="modal map-password-modal" onSubmit={submitAccountLogin}>
+            <div className="modal-head">
+              <div>
+                <div className="eyebrow">ЛИЧНАЯ УЧЁТНАЯ ЗАПИСЬ</div>
+                <h2>Вход в НГПК CRM</h2>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setAccountLoginOpen(false)} aria-label="Закрыть">
+                <X size={18} />
+              </button>
+            </div>
+            <p className="password-explainer">
+              Войдите один раз. После входа редактирование будет доступно без повторного ввода пароля в течение рабочего сеанса.
+            </p>
+            <AccountUsernameField value={loginUsername} onChange={setLoginUsername} />
+            <PasswordField label="Пароль" value={accountLoginPassword} onChange={setAccountLoginPassword} />
+            {accountLoginError && <p className="form-error" role="alert">{accountLoginError}</p>}
+            <div className="modal-actions">
+              <button type="button" className="secondary-btn" onClick={() => setAccountLoginOpen(false)}>
+                Отмена
+              </button>
+              <button className="primary-btn" type="submit" disabled={passwordBusy}>
+                <LogIn size={15} />
+                {passwordBusy ? "Входим…" : "Войти"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+      {authReady && authSetupRequired && !authUser && (
+        <div className="modal-backdrop auth-bootstrap-backdrop">
+          <form className="modal staff-form auth-bootstrap-form" onSubmit={bootstrapOwner}>
+            <div className="modal-head">
+              <div>
+                <div className="eyebrow">ПЕРВОНАЧАЛЬНАЯ НАСТРОЙКА</div>
+                <h2>Создать учётную запись владельца</h2>
+              </div>
+            </div>
+            <p className="password-explainer">
+              Учётных записей пока нет. Введите действующий пароль администратора один раз, затем задайте личный логин и новый пароль владельца.
+            </p>
+            <PasswordField
+              label="Текущий пароль администратора"
+              value={bootstrapAdminPassword}
+              onChange={setBootstrapAdminPassword}
+              autoComplete="current-password"
+            />
+            <label>
+              Логин владельца
+              <input value={bootstrapUsername} onChange={(e) => setBootstrapUsername(e.target.value)} placeholder="Например, admin" minLength={3} maxLength={32} required />
+            </label>
+            <label>
+              ФИО владельца
+              <input value={bootstrapDisplayName} onChange={(e) => setBootstrapDisplayName(e.target.value)} placeholder="Иванов Иван Иванович" maxLength={80} required />
+            </label>
+            <PasswordField
+              label="Новый личный пароль (не менее 10 символов)"
+              value={bootstrapPassword}
+              onChange={setBootstrapPassword}
+              autoComplete="new-password"
+            />
+            {bootstrapError && <p className="form-error" role="alert">{bootstrapError}</p>}
+            <div className="modal-actions">
+              <button className="primary-btn" type="submit" disabled={bootstrapBusy}>
+                <Check size={15} />
+                {bootstrapBusy ? "Создаём учётную запись…" : "Создать владельца"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
       {toast && (
         <div className="toast">
           <Check size={16} />
