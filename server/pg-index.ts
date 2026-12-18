@@ -594,6 +594,7 @@ app.get("/api/admin/activity", async (req, res) => {
            COUNT(*) FILTER (WHERE action = 'login')::int AS logins,
            COUNT(*) FILTER (WHERE action IN ('create','update','move','restore','import'))::int AS changes,
            COUNT(*) FILTER (WHERE action = 'delete')::int AS deletions,
+           COUNT(*) FILTER (WHERE action = 'admin_access')::int AS admin_access,
            COUNT(DISTINCT actor_name)::int AS people
          FROM activity_log ${clause}`,
         filterValues,
@@ -1458,9 +1459,25 @@ for (const adminPath of [
   "/api/printers/verify-add-password",
   "/api/map/verify-password",
 ]) {
-  app.post(adminPath, (req, res) => {
+  app.post(adminPath, async (req, res) => {
     if (!passwordMatches(req.body?.password, adminPassword)) {
       return res.status(401).json({ error: "Неверный пароль администратора." });
+    }
+    const staffSession = readSession(req);
+    if (staffSession?.displayName) {
+      try {
+        await writeActivity(pool, {
+          session: staffSession,
+          action: "admin_access",
+          entityType: "security",
+          summary: "Открыл административный доступ",
+          requestMethod: "POST",
+          requestPath: req.path,
+        });
+      } catch (error) {
+        console.error("Admin access activity log failed:", error);
+        return res.status(503).json({ error: "Не удалось записать действие в журнал. Повторите попытку." });
+      }
     }
     issueAdminAccess(res);
     return res.json({ ok: true, admin: true });
