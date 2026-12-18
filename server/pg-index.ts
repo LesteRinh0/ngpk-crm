@@ -37,7 +37,6 @@ const sessionSecret = String(
 );
 
 const ADMIN_COOKIE = "ngpk_admin_access";
-const ADMIN_SESSION_TTL_SECONDS = 24 * 60 * 60;
 function readAdminAccess(req: express.Request): boolean {
   const raw = String(req.headers.cookie || "").split(";").map(x => x.trim())
     .find(x => x.startsWith(`${ADMIN_COOKIE}=`));
@@ -50,11 +49,11 @@ function readAdminAccess(req: express.Request): boolean {
     const actual = Buffer.from(signature, "base64url");
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return false;
     const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    return data.kind === "admin" && Number(data.exp) >= Math.floor(Date.now() / 1000);
+    return data.kind === "admin";
   } catch { return false; }
 }
 function issueAdminAccess(res: express.Response): void {
-  const payload = Buffer.from(JSON.stringify({ kind: "admin", exp: Math.floor(Date.now() / 1000) + ADMIN_SESSION_TTL_SECONDS, nonce: randomUUID() })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ kind: "admin", nonce: randomUUID() })).toString("base64url");
   const signature = createHmac("sha256", sessionSecret).update(payload).digest("base64url");
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   res.append("Set-Cookie", `${ADMIN_COOKIE}=${encodeURIComponent(`${payload}.${signature}`)}; HttpOnly; SameSite=Lax; Path=/${secure}`);
