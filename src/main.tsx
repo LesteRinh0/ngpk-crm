@@ -2445,7 +2445,7 @@ function App() {
               setMapPasswordError("");
               setPasswordBusy(true);
               try {
-                await loginWithName("/map/verify-password", mapPassword);
+                await api("/map/verify-password", "POST", { password: mapPassword });
                 setPrintersAccessGranted(true);
                 setEditMode(true);
                 setMapPasswordOpen(false);
@@ -2484,9 +2484,8 @@ function App() {
               Пароль включит режим управления картой: вы сможете редактировать
               помещения и их доступность для размещения принтеров.
             </p>
-            <ActivityNameField value={actorName} onChange={setActorName} />
             <PasswordField
-              label="Пароль"
+              label="Пароль администратора"
               value={mapPassword}
               onChange={setMapPassword}
             />
