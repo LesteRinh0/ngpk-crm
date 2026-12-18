@@ -303,6 +303,12 @@ function App() {
   const [actorName, setActorName] = useState(readSavedDisplayName);
   const [activityRows, setActivityRows] = useState<ActivityEntry[]>([]);
   const [activityTotal, setActivityTotal] = useState(0);
+  const [activityStats, setActivityStats] = useState({ total: 0, logins: 0, changes: 0, deletions: 0, people: 0 });
+  const [activityActors, setActivityActors] = useState<string[]>([]);
+  const [activityQuery, setActivityQuery] = useState("");
+  const [activityActor, setActivityActor] = useState("");
+  const [activityAction, setActivityAction] = useState("");
+  const [activityPeriod, setActivityPeriod] = useState("all");
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState("");
   const [activityReload, setActivityReload] = useState(0);
@@ -410,7 +416,18 @@ function App() {
     let active = true;
     setActivityLoading(true);
     setActivityError("");
-    api(`/admin/activity?limit=100&offset=${activityOffset}`)
+    const params = new URLSearchParams({ limit: "100", offset: String(activityOffset) });
+    if (activityQuery.trim()) params.set("q", activityQuery.trim());
+    if (activityActor) params.set("actor", activityActor);
+    if (activityAction) params.set("action", activityAction);
+    if (activityPeriod !== "all") {
+      const days = activityPeriod === "today" ? 1 : activityPeriod === "7d" ? 7 : 30;
+      const since = new Date();
+      if (activityPeriod === "today") since.setHours(0, 0, 0, 0);
+      else since.setDate(since.getDate() - days);
+      params.set("since", since.toISOString());
+    }
+    api(`/admin/activity?${params.toString()}`)
       .then((result) => {
         if (!active) return;
         const nextItems = Array.isArray(result.items) ? result.items : [];
@@ -418,6 +435,8 @@ function App() {
           activityOffset === 0 ? nextItems : [...current, ...nextItems],
         );
         setActivityTotal(Number(result.total || 0));
+        if (result.stats) setActivityStats(result.stats);
+        if (Array.isArray(result.actors)) setActivityActors(result.actors);
       })
       .catch((error: any) => {
         if (active) setActivityError(error.message || "Не удалось загрузить журнал");
@@ -425,10 +444,8 @@ function App() {
       .finally(() => {
         if (active) setActivityLoading(false);
       });
-    return () => {
-      active = false;
-    };
-  }, [section, activityReload, activityOffset]);
+    return () => { active = false; };
+  }, [section, activityReload, activityOffset, activityQuery, activityActor, activityAction, activityPeriod]);
 
   useEffect(() => {
     if (section !== "activity") {
@@ -1045,83 +1062,166 @@ function App() {
             <div>
               <div className="eyebrow">КОНТРОЛЬ ИСТОРИИ ИЗМЕНЕНИЙ</div>
               <h1>Журнал действий</h1>
-              <p>Кто входил в систему и какие данные создавал, изменял или удалял.</p>
+              <p>История входов и операций сотрудников. Данные доступны только администраторам.</p>
             </div>
-            <button
-              type="button"
-              className="secondary-btn activity-refresh"
-              onClick={() => {
-                setActivityOffset(0);
-                setActivityRows([]);
-                setActivityReload((value) => value + 1);
-              }}
-              disabled={activityLoading}
-            >
-              {activityLoading ? "Обновляем…" : "Обновить"}
-            </button>
+            <div className="activity-heading-actions">
+              <button
+                type="button"
+                className="secondary-btn activity-export"
+                onClick={() => {
+                  const headers = ["Дата и время","Сотрудник","Роль","Действие","Объект","ID объекта","Описание"];
+                  const rows = activityRows.map((entry) => [
+                    new Date(entry.created_at).toLocaleString("ru-RU"),
+                    entry.actor_name, entry.actor_role, activityActionLabel(entry.action),
+                    entry.entity_type, entry.entity_id, entry.summary,
+                  ]);
+                  const csv = [headers, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+                  const url = URL.createObjectURL(new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+                  const link = document.createElement("a");
+                  link.href = url; link.download = "ngpk-audit-log.csv"; link.click();
+                  URL.revokeObjectURL(url);
+                }}
+                disabled={!activityRows.length}
+              >
+                Экспорт CSV
+              </button>
+              <button
+                type="button"
+                className="secondary-btn activity-refresh"
+                onClick={() => { setActivityOffset(0); setActivityRows([]); setActivityReload((value) => value + 1); }}
+                disabled={activityLoading}
+              >
+                {activityLoading ? "Обновляем…" : "Обновить"}
+              </button>
+            </div>
           </div>
+
+          <section className="activity-stats" aria-label="Сводка событий">
+            <div className="activity-stat activity-stat-total"><span>Всего событий</span><strong>{activityStats.total.toLocaleString("ru-RU")}</strong><small>За выбранный период</small></div>
+            <div className="activity-stat"><span>Входы</span><strong>{activityStats.logins.toLocaleString("ru-RU")}</strong><small>Авторизации сотрудников</small></div>
+            <div className="activity-stat"><span>Изменения</span><strong>{activityStats.changes.toLocaleString("ru-RU")}</strong><small>Создание, правки, импорт</small></div>
+            <div className="activity-stat"><span>Удаления</span><strong>{activityStats.deletions.toLocaleString("ru-RU")}</strong><small>Удалённые объекты</small></div>
+            <div className="activity-stat"><span>Сотрудники</span><strong>{activityStats.people.toLocaleString("ru-RU")}</strong><small>Уникальных авторов</small></div>
+          </section>
+
+          <section className="activity-filter-panel" aria-label="Фильтры журнала">
+            <label className="activity-search-wrap">
+              <Search size={17} />
+              <input
+                className="activity-filter-input"
+                value={activityQuery}
+                onChange={(event) => { setActivityQuery(event.target.value); setActivityOffset(0); setActivityRows([]); }}
+                placeholder="Поиск по сотруднику, объекту или описанию…"
+              />
+              {activityQuery && <button type="button" className="activity-clear-search" onClick={() => { setActivityQuery(""); setActivityOffset(0); setActivityRows([]); }} aria-label="Очистить поиск"><X size={15} /></button>}
+            </label>
+            <label className="activity-filter-field">
+              <span>Сотрудник</span>
+              <select value={activityActor} onChange={(event) => { setActivityActor(event.target.value); setActivityOffset(0); setActivityRows([]); }}>
+                <option value="">Все сотрудники</option>
+                {activityActors.map((actor) => <option key={actor} value={actor}>{actor}</option>)}
+              </select>
+            </label>
+            <label className="activity-filter-field">
+              <span>Тип события</span>
+              <select value={activityAction} onChange={(event) => { setActivityAction(event.target.value); setActivityOffset(0); setActivityRows([]); }}>
+                <option value="">Все события</option>
+                <option value="login">Входы</option>
+                <option value="create">Создание</option>
+                <option value="update">Изменения</option>
+                <option value="move">Перемещения</option>
+                <option value="delete">Удаления</option>
+                <option value="restore">Восстановления</option>
+                <option value="import">Импорт</option>
+              </select>
+            </label>
+            <label className="activity-filter-field activity-period-field">
+              <span>Период</span>
+              <select value={activityPeriod} onChange={(event) => { setActivityPeriod(event.target.value); setActivityOffset(0); setActivityRows([]); }}>
+                <option value="all">За всё время</option>
+                <option value="today">Сегодня</option>
+                <option value="7d">Последние 7 дней</option>
+                <option value="30d">Последние 30 дней</option>
+              </select>
+            </label>
+            {(activityQuery || activityActor || activityAction || activityPeriod !== "all") && (
+              <button type="button" className="activity-reset-filters" onClick={() => {
+                setActivityQuery(""); setActivityActor(""); setActivityAction(""); setActivityPeriod("all");
+                setActivityOffset(0); setActivityRows([]);
+              }}>Сбросить фильтры</button>
+            )}
+          </section>
+
           {activityError && <p className="form-error" role="alert">{activityError}</p>}
-          {activityLoading ? (
+          <div className="activity-results-heading">
+            <div><strong>Последние события</strong><span>{activityTotal.toLocaleString("ru-RU")} найдено</span></div>
+            <small>Сначала новые</small>
+          </div>
+          {activityLoading && activityOffset === 0 && !activityRows.length ? (
             <div className="activity-empty">Загружаем журнал действий…</div>
           ) : activityRows.length ? (
             <>
               <div className="activity-list">
                 {activityRows.map((entry) => {
                   const changes = getActivityChanges(entry);
+                  const date = new Date(entry.created_at);
+                  const isLogin = entry.action === "login";
+                  const initials = entry.actor_name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0] || "").join("").toLocaleUpperCase("ru-RU");
                   return (
-                    <article className="activity-card" key={entry.id}>
+                    <article className={`activity-card activity-card-${entry.action}`} key={entry.id}>
                       <div className="activity-card-top">
+                        <div className="activity-avatar" aria-hidden="true">{initials || "?"}</div>
                         <div className="activity-actor">
                           <strong>{entry.actor_name}</strong>
-                          <span>{entry.actor_role === "owner" ? "Владелец" : "Редактор"}</span>
+                          <span>{entry.actor_role === "owner" ? "Владелец" : "Сотрудник"}</span>
                         </div>
-                        <div className={`activity-action activity-action-${entry.action}`}>
-                          {activityActionLabel(entry.action)}
-                        </div>
-                        <time>
-                          {new Date(entry.created_at).toLocaleString("ru-RU", {
-                            day: "2-digit",
-                            month: "2-digit",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                        <div className={`activity-action activity-action-${entry.action}`}>{activityActionLabel(entry.action)}</div>
+                        <time dateTime={date.toISOString()}>
+                          {date.toLocaleDateString("ru-RU", { day: "2-digit", month: "short", year: "numeric" })}
+                          <span>{date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</span>
                         </time>
                       </div>
-                      <div className="activity-summary">{entry.summary}</div>
-                      {entry.entity_id && entry.entity_type !== "session" && (
-                        <div className="activity-entity-id">
-                          Объект: {entry.entity_type} · {entry.entity_id}
-                        </div>
-                      )}
+                      <div className="activity-event-body">
+                        <div className="activity-summary">{entry.summary || "Выполнено действие"}</div>
+                        {!isLogin && entry.entity_type !== "session" && (
+                          <div className="activity-entity-id">{entry.entity_type} {entry.entity_id ? `· №${entry.entity_id}` : ""}</div>
+                        )}
+                      </div>
                       {changes.length > 0 && (
                         <div className="activity-changes">
                           {changes.map((change) => (
                             <div className="activity-change" key={change.key}>
                               <span>{change.label}</span>
-                              <div>
-                                <del>{change.before}</del>
-                                <strong>{change.after}</strong>
-                              </div>
+                              <div><del>{change.before || "—"}</del><span className="activity-change-arrow">→</span><strong>{change.after || "—"}</strong></div>
                             </div>
                           ))}
                         </div>
                       )}
+                      <details className="activity-details">
+                        <summary>Подробности события</summary>
+                        <div className="activity-detail-grid">
+                          <div><span>Дата и время</span><strong>{date.toLocaleString("ru-RU")}</strong></div>
+                          <div><span>Сотрудник</span><strong>{entry.actor_name}</strong></div>
+                          <div><span>Тип объекта</span><strong>{entry.entity_type}</strong></div>
+                          <div><span>Идентификатор</span><strong>{entry.entity_id || "—"}</strong></div>
+                          <div><span>Запрос</span><strong>{entry.request_method || "—"} {entry.request_path || ""}</strong></div>
+                        </div>
+                        {(entry.before_data || entry.after_data || Object.keys(entry.request_data || {}).length > 0) && (
+                          <div className="activity-json-grid">
+                            {entry.before_data && <div><span>Состояние до</span><pre>{JSON.stringify(entry.before_data, null, 2)}</pre></div>}
+                            {entry.after_data && <div><span>Состояние после</span><pre>{JSON.stringify(entry.after_data, null, 2)}</pre></div>}
+                            {Object.keys(entry.request_data || {}).length > 0 && <div><span>Параметры операции</span><pre>{JSON.stringify(entry.request_data, null, 2)}</pre></div>}
+                          </div>
+                        )}
+                      </details>
                     </article>
                   );
                 })}
               </div>
-              <div className="activity-count">
-                Показано {activityRows.length} из {activityTotal} событий
-              </div>
+              <div className="activity-count">Показано {activityRows.length.toLocaleString("ru-RU")} из {activityTotal.toLocaleString("ru-RU")} событий</div>
               {activityRows.length < activityTotal && (
                 <div className="activity-load-more-wrap">
-                  <button
-                    type="button"
-                    className="secondary-btn activity-load-more"
-                    onClick={() => setActivityOffset((value) => value + 100)}
-                    disabled={activityLoading}
-                  >
+                  <button type="button" className="secondary-btn activity-load-more" onClick={() => setActivityOffset((value) => value + 100)} disabled={activityLoading}>
                     {activityLoading ? "Загружаем…" : "Показать ещё"}
                   </button>
                 </div>
@@ -1129,7 +1229,7 @@ function App() {
             </>
           ) : (
             <div className="activity-empty">
-              {activityError ? "Не удалось получить события." : "Пока нет записей. Входы и изменения появятся здесь."}
+              {activityError ? "Не удалось получить события." : "По выбранным условиям событий не найдено. Измените фильтры или сбросьте поиск."}
             </div>
           )}
         </main>
