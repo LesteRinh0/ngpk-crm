@@ -304,18 +304,21 @@ export function createActivityAuditMiddleware(
       console.error("Activity before-snapshot failed:", error);
     }
 
-    let responseBody: any = null;
+    let responseSent = false;
     const originalJson = res.json.bind(res);
     res.json = ((body: any) => {
-      responseBody = body;
-      return originalJson(body);
-    }) as typeof res.json;
+      if (responseSent) return res;
+      responseSent = true;
 
-    res.on("finish", () => {
-      if (res.statusCode < 200 || res.statusCode >= 300) return;
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        return originalJson(body);
+      }
+
+      // Persist the audit event before sending the success response. This keeps
+      // serverless runtimes from freezing while the log write is still pending.
       void (async () => {
         try {
-          const responseId = responseBody?.id != null ? String(responseBody.id) : "";
+          const responseId = body?.id != null ? String(body.id) : "";
           const entityId = descriptor.id || responseId ||
             (descriptor.compatibilityIds ? descriptor.compatibilityIds.join("/") : "") || "";
           const afterData = descriptor.action === "delete"
@@ -326,9 +329,9 @@ export function createActivityAuditMiddleware(
             action: descriptor.action,
             entityType: descriptor.entityType,
             entityId,
-            summary: summaryFor(descriptor, req, beforeData, afterData || responseBody, responseBody),
+            summary: summaryFor(descriptor, req, beforeData, afterData || body, body),
             beforeData,
-            afterData: afterData ?? (descriptor.table ? null : responseBody),
+            afterData: afterData ?? (descriptor.table ? null : body),
             requestData: safeRequestData(req.body),
             requestMethod: method,
             requestPath: path,
@@ -336,8 +339,11 @@ export function createActivityAuditMiddleware(
         } catch (error) {
           console.error("Activity log write failed:", error);
         }
+        originalJson(body);
       })();
-    });
+
+      return res;
+    }) as typeof res.json;
 
     next();
   };
