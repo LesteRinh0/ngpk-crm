@@ -43,7 +43,7 @@ type UserSession = {
   role: UserRole;
   exp: number;
   displayName: string;
-  userUpdatedAt: string;
+  authVersion: number;
   sessionId: string;
 };
 
@@ -59,10 +59,12 @@ async function ensureUsersTable(): Promise<void> {
           password_hash TEXT NOT NULL,
           role TEXT NOT NULL CHECK (role IN ('editor', 'owner')),
           is_active BOOLEAN NOT NULL DEFAULT TRUE,
+          auth_version INTEGER NOT NULL DEFAULT 1,
           created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
       `);
+      await pool.query("ALTER TABLE app_users ADD COLUMN IF NOT EXISTS auth_version INTEGER NOT NULL DEFAULT 1");
       await pool.query("CREATE INDEX IF NOT EXISTS idx_app_users_active_role ON app_users (is_active, role)");
     })().catch((error) => {
       usersTableReady = null;
@@ -138,7 +140,8 @@ function readSession(req: express.Request): UserSession | null {
       !data.userId ||
       !data.username ||
       !data.displayName ||
-      !data.userUpdatedAt ||
+      !Number.isInteger(data.authVersion) ||
+      Number(data.authVersion) < 1 ||
       Number(data.exp) < Math.floor(Date.now() / 1000)
     ) return null;
     return {
@@ -147,7 +150,7 @@ function readSession(req: express.Request): UserSession | null {
       role: data.role,
       exp: Number(data.exp),
       displayName: normalizeDisplayName(data.displayName),
-      userUpdatedAt: String(data.userUpdatedAt),
+      authVersion: Number(data.authVersion),
       sessionId: String(data.sessionId || ""),
     };
   } catch {
@@ -160,14 +163,14 @@ function createSession(user: {
   username: string;
   display_name: string;
   role: UserRole;
-  updated_at: Date | string;
+  auth_version: number;
 }): UserSession {
   return {
     userId: String(user.id),
     username: user.username,
     role: user.role,
     displayName: normalizeDisplayName(user.display_name),
-    userUpdatedAt: new Date(user.updated_at).toISOString(),
+    authVersion: Number(user.auth_version),
     sessionId: randomUUID(),
     exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
   };
@@ -190,7 +193,7 @@ async function getActiveSessionUser(req: express.Request) {
   if (!session) return null;
   await ensureUsersTable();
   const result = await pool.query(
-    "SELECT id, username, display_name, role, is_active, updated_at FROM app_users WHERE id=$1",
+    "SELECT id, username, display_name, role, is_active, auth_version FROM app_users WHERE id=$1",
     [session.userId],
   );
   const user = result.rows[0];
@@ -200,7 +203,7 @@ async function getActiveSessionUser(req: express.Request) {
     user.role !== session.role ||
     user.username !== session.username ||
     normalizeDisplayName(user.display_name) !== session.displayName ||
-    new Date(user.updated_at).getTime() !== new Date(session.userUpdatedAt).getTime()
+    Number(user.auth_version) !== session.authVersion
   ) return null;
   return { session, user };
 }
@@ -290,7 +293,7 @@ app.post("/api/auth/bootstrap-owner", async (req, res) => {
       return res.status(409).json({ error: "Первоначальная настройка уже выполнена. Войдите под своей учётной записью." });
     }
     const inserted = await client.query(
-      "INSERT INTO app_users(username, display_name, password_hash, role) VALUES ($1,$2,$3,'owner') RETURNING id, username, display_name, role, updated_at",
+      "INSERT INTO app_users(username, display_name, password_hash, role) VALUES ($1,$2,$3,'owner') RETURNING id, username, display_name, role, auth_version",
       [username, displayName, hashUserPassword(password)],
     );
     createdUser = inserted.rows[0];
@@ -330,7 +333,7 @@ app.post("/api/auth/login", async (req, res) => {
   try {
     await ensureUsersTable();
     const result = await pool.query(
-      "SELECT id, username, display_name, password_hash, role, is_active, updated_at FROM app_users WHERE username=$1",
+      "SELECT id, username, display_name, password_hash, role, is_active, auth_version FROM app_users WHERE username=$1",
       [username],
     );
     const user = result.rows[0];
@@ -446,7 +449,7 @@ app.patch("/api/admin/users/:id", async (req, res) => {
 
     const passwordHash = newPassword ? hashUserPassword(newPassword) : existing.password_hash;
     const result = await pool.query(
-      "UPDATE app_users SET display_name=$1, role=$2, is_active=$3, password_hash=$4, updated_at=CURRENT_TIMESTAMP WHERE id=$5 RETURNING id, username, display_name, role, is_active, updated_at",
+      "UPDATE app_users SET display_name=$1, role=$2, is_active=$3, password_hash=$4, auth_version=auth_version+1, updated_at=CURRENT_TIMESTAMP WHERE id=$5 RETURNING id, username, display_name, role, is_active, updated_at",
       [displayName, role, isActive, passwordHash, id],
     );
     res.json({ user: { ...result.rows[0], id: String(result.rows[0].id) } });
