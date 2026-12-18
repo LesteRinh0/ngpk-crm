@@ -70,8 +70,9 @@ function isAdminProtectedRequest(req: express.Request): boolean {
   // Staff who have completed the normal 24-hour sign-in may edit room labels
   // and register a new printer. Other room/map/printer management stays admin-only.
   const roomIdPath = req.path.slice("/api/rooms/".length);
+  const roomId = Number(roomIdPath);
   const isRoomLabelEdit = req.path.startsWith("/api/rooms/") &&
-    roomIdPath.length > 0 && /^\\d+$/.test(roomIdPath) && req.method === "PATCH";
+    roomIdPath.length > 0 && Number.isSafeInteger(roomId) && roomId > 0 && req.method === "PATCH";
   if (isRoomLabelEdit) return false;
 
   const isPrinterRegistration = req.path === "/api/printers" && req.method === "POST";
