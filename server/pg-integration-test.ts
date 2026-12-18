@@ -8,7 +8,6 @@ const created: { modelId?: number; cartridgeId?: number; printerId?: number; use
 let compatibilityCreated = false;
 let editorCookie = "";
 let ownerCookie = "";
-let ownerDisplayName = "";
 const stamp = Date.now().toString(36);
 const editorUsername = `ngpk_test_${stamp}`;
 const editorPassword = `NGPK-Test-${stamp}-Password`;
@@ -64,6 +63,12 @@ try {
     assert(response.ok && body.ok && body.database === "neondb",
       `Ожидалась база neondb: HTTP ${response.status} ${JSON.stringify(body)}`);
   });
+  await check("unauthenticated writes are rejected", async () => {
+    await expectStatus("/models", "POST", {
+      brand: "NGPK", model: "NGPK-UNAUTHORIZED-TEST",
+    }, 401);
+  });
+
   await check("wrong personal password is rejected", async () => {
     await expectStatus("/auth/login", "POST", {
       username: ownerUsername,
@@ -74,7 +79,6 @@ try {
   await check("owner login and temporary editor account", async () => {
     const owner = await authenticate(ownerUsername, ownerPassword, "owner");
     ownerCookie = owner.cookie;
-    ownerDisplayName = String(owner.user.displayName || "");
     const createdEditor = await request("/admin/users", {
       method: "POST",
       body: JSON.stringify({
@@ -87,8 +91,7 @@ try {
     assert(createdEditor.response.ok && createdEditor.body.user?.id,
       `Создание временного редактора: HTTP ${createdEditor.response.status} ${JSON.stringify(createdEditor.body)}`);
     created.userId = String(createdEditor.body.user.id);
-    const editor = await authenticate(editorUsername, editorPassword, "editor");
-    editorCookie = editor.cookie;
+    editorCookie = (await authenticate(editorUsername, editorPassword, "editor")).cookie;
   });
   await check("editor cannot perform owner-only printer management", async () => {
     await expectStatus("/printers/999999999", "PUT", {
