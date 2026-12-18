@@ -1148,6 +1148,7 @@ function App() {
               <select value={activityAction} onChange={(event) => { setActivityAction(event.target.value); setActivityOffset(0); setActivityRows([]); }}>
                 <option value="">Все события</option>
                 <option value="login">Входы</option>
+                <option value="admin_access">Доступ администратора</option>
                 <option value="create">Создание</option>
                 <option value="update">Изменения</option>
                 <option value="move">Перемещения</option>
