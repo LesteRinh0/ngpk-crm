@@ -10836,7 +10836,8 @@ button.active:not(.status-dot),
   color: #a44e3d;
 }
 .activity-action-restore,
-.activity-action-import {
+.activity-action-import,
+.activity-action-admin_access {
   background: #f3effb;
   color: #71589e;
 }
