@@ -541,6 +541,22 @@ app.get("/api/admin/activity", async (req, res) => {
     await ensureActivityTable(pool);
     const limit = Math.max(1, Math.min(200, Number(req.query.limit) || 100));
     const offset = Math.max(0, Number(req.query.offset) || 0);
+    const search = String(req.query.q || "").trim().slice(0, 120);
+    const actor = String(req.query.actor || "").trim().slice(0, 80);
+    const action = String(req.query.action || "").trim().slice(0, 32);
+    const since = String(req.query.since || "").trim();
+    const where: string[] = [];
+    const values: unknown[] = [];
+    const add = (value: unknown) => { values.push(value); return `${values.length}`; };
+    if (search) {
+      const p = add(`%${search.replace(/[\\%_]/g, "\\app.get("/api/admin/activity", async (req, res) => {
+  try {
+    if (!readAdminAccess(req)) {
+      return res.status(403).json({ error: "Требуется пароль администратора." });
+    }
+    await ensureActivityTable(pool);
+    const limit = Math.max(1, Math.min(200, Number(req.query.limit) || 100));
+    const offset = Math.max(0, Number(req.query.offset) || 0);
     const [items, count] = await Promise.all([
       pool.query(
         `SELECT id, actor_name, actor_role, action, entity_type, entity_id, summary,
@@ -553,6 +569,48 @@ app.get("/api/admin/activity", async (req, res) => {
       pool.query("SELECT COUNT(*)::int AS total FROM activity_log"),
     ]);
     res.json({ items: items.rows, total: Number(count.rows[0]?.total || 0), limit, offset });
+  } catch (error) {
+    console.error("Activity read failed:", error);
+    res.status(500).json({ error: "Не удалось загрузить журнал действий." });
+  }
+});")}%`);
+      where.push(`(actor_name ILIKE ${p} ESCAPE '\\\\' OR summary ILIKE ${p} ESCAPE '\\\\' OR entity_type ILIKE ${p} ESCAPE '\\\\' OR entity_id ILIKE ${p} ESCAPE '\\\\')`);
+    }
+    if (actor) where.push(`actor_name = ${add(actor)}`);
+    if (action) where.push(`action = ${add(action)}`);
+    if (since && !Number.isNaN(Date.parse(since))) where.push(`created_at >= ${add(new Date(since).toISOString())}::timestamptz`);
+    const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const limitParam = add(limit);
+    const offsetParam = add(offset);
+    const [items, count, stats, actors] = await Promise.all([
+      pool.query(
+        `SELECT id, actor_name, actor_role, action, entity_type, entity_id, summary,
+                before_data, after_data, request_data, request_method, request_path, created_at
+           FROM activity_log ${clause}
+          ORDER BY created_at DESC, id DESC
+          LIMIT ${limitParam} OFFSET ${offsetParam}`,
+        values,
+      ),
+      pool.query(`SELECT COUNT(*)::int AS total FROM activity_log ${clause}`, values.slice(0, values.length - 2)),
+      pool.query(
+        `SELECT
+           COUNT(*)::int AS total,
+           COUNT(*) FILTER (WHERE action = 'login')::int AS logins,
+           COUNT(*) FILTER (WHERE action IN ('create','update','move','delete','restore','import'))::int AS changes,
+           COUNT(*) FILTER (WHERE action = 'delete')::int AS deletions,
+           COUNT(DISTINCT actor_name)::int AS people
+         FROM activity_log ${clause}`,
+        values.slice(0, values.length - 2),
+      ),
+      pool.query("SELECT DISTINCT actor_name FROM activity_log ORDER BY actor_name"),
+    ]);
+    res.json({
+      items: items.rows,
+      total: Number(count.rows[0]?.total || 0),
+      stats: stats.rows[0] || { total: 0, logins: 0, changes: 0, deletions: 0, people: 0 },
+      actors: actors.rows.map((row: any) => row.actor_name),
+      limit, offset,
+    });
   } catch (error) {
     console.error("Activity read failed:", error);
     res.status(500).json({ error: "Не удалось загрузить журнал действий." });
