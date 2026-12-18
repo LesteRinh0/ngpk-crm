@@ -55,17 +55,21 @@ npm run build
 
 The schema is in `server/schema.sql`; PostgreSQL-specific triggers are in `server/triggers.sql`. The current Neon database has already been initialized and populated. Do not re-run the one-time SQLite import against the live database.
 
-## Access control
+## Personal accounts and access control
 
-The API issues signed, HttpOnly session cookies after password verification. Editor and owner sessions have different permissions. Sessions expire after eight hours. Keep all passwords and the session signing key in the hosting provider's environment settings, not in source control.
+The CRM uses individual staff accounts instead of the shared editor password. Sessions are signed and stored in an HttpOnly cookie, expire after eight hours, and are checked against the active account in Neon. The browser can stay signed in across refreshes until the session expires or the user signs out.
 
-## Activity journal and staff display names
+On the first visit after this feature is deployed, if there are no staff accounts yet, the CRM asks for the existing `ADMIN_PASSWORD` once. The owner then creates a personal login, enters their full name, and chooses a new password of at least 10 characters. This is a one-time bootstrap; after the first owner exists, the shared `ADMIN_PASSWORD` and `EDIT_PASSWORD` no longer grant daily access to the CRM.
 
-Staff continue to use the existing shared `EDIT_PASSWORD`; the owner continues to use `ADMIN_PASSWORD`. No separate accounts or passwords are created. On the first protected action, each person enters a display name (up to 48 characters). The browser remembers that name locally and pre-fills it at the next sign-in.
+The owner manages accounts in **Сотрудники**: create a login, set the employee's full name and password, assign **Редактор** or **Владелец**, update details/passwords, or deactivate an account. Deactivated accounts lose access to API mutations immediately. At least one active owner must remain. Usernames are unique; passwords are stored as scrypt hashes and are never returned by the API.
 
-Successful sign-ins and successful create/update/move/delete/import/restore operations are recorded in the Neon `activity_log` table. For supported records, the journal stores before/after snapshots and a short summary. Open the map, use **Управление** with the owner password (or unlock the owner-only Printers section), then select **Журнал**. The API independently enforces owner-only access.
+Editors can sign in once and edit rooms, add/move printers, and work with the catalog without entering their password for every operation. Owner-only access includes the full printer-management section, the activity journal, staff administration, and restore actions. Public map reading remains available without signing in.
 
-**Identity note:** display names are self-declared labels, not verified identities. Anyone with the shared editor password can choose any display name. The log reliably records which name and role were attached to a signed browser session, but it does not prove a real-world person's identity. Sessions expire after eight hours. Older sessions without a display name must sign in again.
+## Activity journal
+
+Successful logins and successful create/update/move/delete/import/restore operations are recorded in the Neon `activity_log` table. For supported records, the journal stores before/after snapshots and a short summary. The journal stores the account ID, unique username, full name, and role, so entries can be distinguished even if two staff members have similar names. Open **Журнал** from an owner account.
+
+Existing journal entries from the shared-password period remain available; their username/account ID fields are empty because those values were not recorded at the time. Existing shared-password sessions are intentionally invalidated when the new personal-account session format is deployed.
 
 ## Vercel deployment
 
