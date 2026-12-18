@@ -105,6 +105,14 @@ const activityFieldLabels: Record<string, string> = {
   brand: "Производитель",
   model: "Модель",
   room_id: "Помещение",
+  building_id: "Корпус",
+  floor_number: "Этаж",
+  section_id: "Часть здания",
+  room_building_id: "Корпус принтера",
+  room_section_id: "Часть здания принтера",
+  room_floor_number: "Этаж принтера",
+  room_display_number: "Кабинет принтера",
+  room_name: "Название помещения",
   status: "Статус",
   cartridge_id: "Картридж",
   responsible: "Ответственный",
@@ -137,6 +145,8 @@ function getActivityChanges(entry: ActivityEntry) {
   const after = entry.after_data || {};
   const preferred = [
     "name", "display_number", "inventory", "brand", "model", "room_id",
+    "building_id", "section_id", "floor_number", "room_building_id",
+    "room_section_id", "room_floor_number", "room_display_number", "room_name",
     "status", "cartridge_id", "responsible", "serial_number", "note",
     "printer_placement_allowed", "technology", "color_mode", "print_format",
     "article_number", "color", "manufacturer", "cartridge_type", "yield_pages",
@@ -405,6 +415,13 @@ function App() {
       active = false;
     };
   }, [section, activityReload, activityOffset]);
+
+  useEffect(() => {
+    if (section !== "activity") {
+      setActivityOffset(0);
+      setActivityRows([]);
+    }
+  }, [section]);
 
   useEffect(() => {
     if (selectedPrinterId === null) {

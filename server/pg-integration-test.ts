@@ -200,6 +200,15 @@ try {
       body: JSON.stringify({ roomId: Number(allowedRoom.id), roomLabel: "NGPK TEST" }),
     }, editorCookie);
     assert(moved.response.ok, `Перемещение принтера: HTTP ${moved.response.status} ${JSON.stringify(moved.body)}`);
+    const moveLog = await request("/admin/activity?limit=100", {}, ownerCookie);
+    const moveEvent = moveLog.body.items?.find((item: any) =>
+      item.actor_name === "NGPK Test Editor" &&
+      item.entity_type === "printer" &&
+      item.action === "move" &&
+      String(item.entity_id) === String(created.printerId),
+    );
+    assert(moveLog.response.ok && moveEvent?.summary?.includes("Корпус"),
+      "Запись о перемещении принтера не содержит корпус и помещение назначения.");
 
     const history = await request(`/printers/${created.printerId}/history`);
     assert(history.response.ok && Array.isArray(history.body) && history.body.length >= 2,

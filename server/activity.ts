@@ -204,6 +204,26 @@ async function snapshot(pool: Pool, descriptor: Descriptor, responseId?: string)
   const allowedTables = new Set(["rooms", "printers", "printer_models", "cartridges"]);
   const id = responseId || descriptor.id;
   if (!allowedTables.has(table) || !id) return null;
+
+  if (table === "printers") {
+    const result = await pool.query(
+      `SELECT p.*,
+              r.building_id AS room_building_id,
+              r.section_id AS room_section_id,
+              r.floor_number AS room_floor_number,
+              COALESCE(r.display_number, r.number::text) AS room_display_number,
+              r.name AS room_name,
+              pm.brand AS model_brand,
+              pm.model AS model_name
+         FROM printers p
+         LEFT JOIN rooms r ON r.id = p.room_id
+         LEFT JOIN printer_models pm ON pm.id = p.model_id
+        WHERE p.id=$1`,
+      [Number(id)],
+    );
+    return result.rows[0] ?? null;
+  }
+
   const result = await pool.query(`SELECT * FROM ${table} WHERE id=$1`, [Number(id)]);
   return result.rows[0] ?? null;
 }
@@ -227,6 +247,31 @@ function safeRequestData(body: any): Record<string, unknown> {
   return safe;
 }
 
+function roomLocationLabel(row: any): string {
+  if (!row) return "";
+  const parts: string[] = [];
+  if (row.room_building_id ?? row.building_id) {
+    parts.push(`Корпус ${row.room_building_id ?? row.building_id}`);
+  }
+  const sectionId = String(row.room_section_id ?? row.section_id ?? "");
+  const sectionNames: Record<string, string> = {
+    main: "Основная часть",
+    "main-2": "Основная часть",
+    upm: "УПМ",
+    workshops: "Мастерские",
+  };
+  if (sectionNames[sectionId]) parts.push(sectionNames[sectionId]);
+  const floor = row.room_floor_number ?? row.floor_number;
+  if (floor !== null && floor !== undefined) {
+    parts.push(floor === 0 ? "нулевой этаж" : `${floor} этаж`);
+  }
+  const roomNumber = row.room_display_number ?? row.display_number ?? row.number;
+  if (roomNumber !== null && roomNumber !== undefined && String(roomNumber).trim()) {
+    parts.push(`кабинет №${roomNumber}`);
+  }
+  return parts.join(" · ");
+}
+
 function summaryFor(
   descriptor: Descriptor,
   req: Request,
@@ -248,10 +293,21 @@ function summaryFor(
 
   if (descriptor.entityType === "room") {
     const roomNo = body.displayNumber || row.display_number || row.number || descriptor.id;
-    detail = `№${roomNo}${body.name ? ` — ${String(body.name).slice(0, 100)}` : ""}`;
-    if (req.path.endsWith("/placement")) detail = `доступность установки принтера в помещении №${roomNo}`;
+    const location = roomLocationLabel(row);
+    detail = `${location || "Помещение"}${body.name || row.name ? ` — ${String(body.name || row.name).slice(0, 100)}` : ""}`;
+    if (req.path.endsWith("/placement")) {
+      detail = `${location || `кабинет №${roomNo}`}: изменена доступность установки принтера`;
+    }
   } else if (descriptor.entityType === "printer") {
-    detail = row.inventory || body.inventory || `ID ${descriptor.id || responseBody?.id || ""}`;
+    const inventory = row.inventory || body.inventory || `ID ${descriptor.id || responseBody?.id || ""}`;
+    if (descriptor.action === "move") {
+      const from = roomLocationLabel(before) || "без помещения";
+      const to = roomLocationLabel(after) || "без помещения";
+      detail = `${inventory}: ${from} → ${to}`;
+    } else {
+      const location = roomLocationLabel(row);
+      detail = `${inventory}${location ? ` · ${location}` : ""}`;
+    }
   } else if (descriptor.entityType === "model") {
     detail = [row.brand || body.brand || body.manufacturer, row.model || body.model].filter(Boolean).join(" ");
   } else if (descriptor.entityType === "cartridge") {
