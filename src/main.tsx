@@ -1124,6 +1124,12 @@ function App() {
       });
   };
   const requestRoomEdit = (targetRoom: Item) => {
+    if (authUser) {
+      setEditMode(true);
+      setEditing(targetRoom);
+      setModal("room");
+      return;
+    }
     if (editMode) {
       setEditing(targetRoom);
       setModal("room");
@@ -1136,6 +1142,13 @@ function App() {
   };
 
   const requestNewPrinter = (targetRoom: Item | null = null) => {
+    if (authUser) {
+      setEditMode(true);
+      setRoom(targetRoom);
+      setEditing(null);
+      setModal("printer");
+      return;
+    }
     if (editMode) {
       setRoom(targetRoom);
       setEditing(null);
@@ -1439,11 +1452,14 @@ function App() {
           printer={printer}
           setPrinter={setPrinter}
           editMode={editMode}
+          isOwner={authUser?.role === "owner"}
           setEditMode={setEditMode}
           onRequestMapManagement={() => {
-            setMapPassword("");
-            setMapPasswordError("");
-            setMapPasswordOpen(true);
+            if (authUser) {
+              setEditMode(true);
+              return;
+            }
+            setAccountLoginOpen(true);
           }}
           restoreRoomLabelsBusy={restoreRoomLabelsBusy}
           onRestoreRoomLabels={async () => {
