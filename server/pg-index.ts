@@ -1000,6 +1000,15 @@ async function authenticateSharedPassword(
   if (!displayName)
     return res.status(400).json({ error: "Укажите имя, под которым вас показывать в журнале." });
 
+  const existingSession = readSession(req);
+  if (
+    existingSession &&
+    existingSession.role === role &&
+    existingSession.displayName === displayName
+  ) {
+    return res.json({ ok: true, role, displayName, reusedSession: true });
+  }
+
   try {
     await ensureActivityTable(pool);
     const session = createSession(role, displayName);

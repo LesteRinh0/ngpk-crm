@@ -296,6 +296,7 @@ function App() {
   const [activityLoading, setActivityLoading] = useState(false);
   const [activityError, setActivityError] = useState("");
   const [activityReload, setActivityReload] = useState(0);
+  const [activityOffset, setActivityOffset] = useState(0);
   const [data, setData] = useState<Data | null>(null),
     [section, setSection] = useState("map"),
     [building, setBuilding] = useState<number>(initialMapLocation.building),
@@ -385,10 +386,13 @@ function App() {
     let active = true;
     setActivityLoading(true);
     setActivityError("");
-    api("/admin/activity?limit=100")
+    api(`/admin/activity?limit=100&offset=${activityOffset}`)
       .then((result) => {
         if (!active) return;
-        setActivityRows(Array.isArray(result.items) ? result.items : []);
+        const nextItems = Array.isArray(result.items) ? result.items : [];
+        setActivityRows((current) =>
+          activityOffset === 0 ? nextItems : [...current, ...nextItems],
+        );
         setActivityTotal(Number(result.total || 0));
       })
       .catch((error: any) => {
@@ -400,7 +404,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [section, activityReload]);
+  }, [section, activityReload, activityOffset]);
 
   useEffect(() => {
     if (selectedPrinterId === null) {
@@ -966,7 +970,11 @@ function App() {
             <button
               type="button"
               className="secondary-btn activity-refresh"
-              onClick={() => setActivityReload((value) => value + 1)}
+              onClick={() => {
+                setActivityOffset(0);
+                setActivityRows([]);
+                setActivityReload((value) => value + 1);
+              }}
               disabled={activityLoading}
             >
               {activityLoading ? "Обновляем…" : "Обновить"}
@@ -1026,6 +1034,18 @@ function App() {
               <div className="activity-count">
                 Показано {activityRows.length} из {activityTotal} событий
               </div>
+              {activityRows.length < activityTotal && (
+                <div className="activity-load-more-wrap">
+                  <button
+                    type="button"
+                    className="secondary-btn activity-load-more"
+                    onClick={() => setActivityOffset((value) => value + 100)}
+                    disabled={activityLoading}
+                  >
+                    {activityLoading ? "Загружаем…" : "Показать ещё"}
+                  </button>
+                </div>
+              )}
             </>
           ) : (
             <div className="activity-empty">
