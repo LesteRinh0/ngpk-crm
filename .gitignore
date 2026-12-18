@@ -4,4 +4,9 @@ dist/
 tsconfig.tsbuildinfo
 .env
 .env.*
-!.env.example
+
+
+# Local SQLite databases and backups
+data/*.sqlite
+data/*.sqlite-*
+data/printoffice-export.json
