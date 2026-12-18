@@ -61,7 +61,7 @@ The API issues signed, HttpOnly session cookies after password verification. Edi
 
 ## Vercel deployment
 
-This repository uses Vercel's native **Express** integration. The root `index.ts` exports the PostgreSQL Express app from `server/pg-index.ts` as one Vercel Function. Static Vite output is copied to `public/` and served through Vercel's CDN.
+This repository uses Vercel's native **Express** integration. The root `index.ts` exports the PostgreSQL Express app from `server/pg-index.ts` as one Vercel Function. The app serves Vite output and public assets from `public/`, then falls back to `index.html` for client-side routes.
 
 In Vercel Project Settings:
 - Framework Preset: **Express** (or **Other** if Express is not offered).
