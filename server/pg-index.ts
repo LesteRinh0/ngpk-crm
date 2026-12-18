@@ -3,7 +3,19 @@ import express from "express";
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { pool } from "./database.ts";
 import { searchExternalCatalog } from "./catalogSources.ts";
-import { floorPlanRegistry } from "../src/plans/registry.ts";
+import { floorPlans } from "../src/floorPlans.ts";
+import { corpus1FloorPlans } from "../src/corpus1Plans.ts";
+import { upmFloorPlans } from "../src/upmPlans.ts";
+import { workshopsFloor1Plan } from "../src/plans/corpus-2/workshops/floor-1.ts";
+import { workshopsFloor2Plan } from "../src/plans/corpus-2/workshops/floor-2.ts";
+
+const roomLabelPlans = [
+  ...Object.values(floorPlans),
+  ...Object.values(corpus1FloorPlans),
+  ...Object.values(upmFloorPlans),
+  workshopsFloor1Plan,
+  workshopsFloor2Plan,
+];
 
 const app = express();
 
@@ -82,8 +94,8 @@ app.use(writeAccess);
 app.post("/api/admin/restore-room-labels", async (_req, res) => {
   const expectedByKey = new Map<string, { mapKey: string; name: string; displayNumber: string | null }>();
 
-  for (const entry of floorPlanRegistry) {
-    for (const room of entry.plan?.rooms ?? []) {
+  for (const plan of roomLabelPlans) {
+    for (const room of plan?.rooms ?? []) {
       const mapKey = String(room.key || "").trim();
       if (!mapKey) continue;
 
