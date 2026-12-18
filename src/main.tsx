@@ -179,6 +179,7 @@ function activityActionLabel(action: string): string {
     delete: "Удаление",
     restore: "Восстановление",
     import: "Импорт",
+    admin_access: "Доступ администратора",
   };
   return labels[action] || "Действие";
 }
@@ -303,7 +304,7 @@ function App() {
   const [actorName, setActorName] = useState(readSavedDisplayName);
   const [activityRows, setActivityRows] = useState<ActivityEntry[]>([]);
   const [activityTotal, setActivityTotal] = useState(0);
-  const [activityStats, setActivityStats] = useState({ total: 0, logins: 0, changes: 0, deletions: 0, people: 0 });
+  const [activityStats, setActivityStats] = useState({ total: 0, logins: 0, changes: 0, deletions: 0, admin_access: 0, people: 0 });
   const [activityActors, setActivityActors] = useState<string[]>([]);
   const [activityQuery, setActivityQuery] = useState("");
   const [activityActor, setActivityActor] = useState("");
@@ -1120,6 +1121,7 @@ function App() {
             <div className="activity-stat"><span>Входы</span><strong>{activityStats.logins.toLocaleString("ru-RU")}</strong><small>Авторизации сотрудников</small></div>
             <div className="activity-stat"><span>Изменения</span><strong>{activityStats.changes.toLocaleString("ru-RU")}</strong><small>Создание, правки, импорт</small></div>
             <div className="activity-stat"><span>Удаления</span><strong>{activityStats.deletions.toLocaleString("ru-RU")}</strong><small>Удалённые объекты</small></div>
+            <div className="activity-stat"><span>Админ-доступ</span><strong>{activityStats.admin_access.toLocaleString("ru-RU")}</strong><small>Открытие защищённых разделов</small></div>
             <div className="activity-stat"><span>Сотрудники</span><strong>{activityStats.people.toLocaleString("ru-RU")}</strong><small>Уникальных авторов</small></div>
           </section>
 
