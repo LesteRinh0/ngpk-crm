@@ -43,6 +43,7 @@ type UserSession = {
   role: UserRole;
   exp: number;
   displayName: string;
+  userUpdatedAt: string;
   sessionId: string;
 };
 
@@ -137,6 +138,7 @@ function readSession(req: express.Request): UserSession | null {
       !data.userId ||
       !data.username ||
       !data.displayName ||
+      !data.userUpdatedAt ||
       Number(data.exp) < Math.floor(Date.now() / 1000)
     ) return null;
     return {
@@ -145,6 +147,7 @@ function readSession(req: express.Request): UserSession | null {
       role: data.role,
       exp: Number(data.exp),
       displayName: normalizeDisplayName(data.displayName),
+      userUpdatedAt: String(data.userUpdatedAt),
       sessionId: String(data.sessionId || ""),
     };
   } catch {
@@ -157,12 +160,14 @@ function createSession(user: {
   username: string;
   display_name: string;
   role: UserRole;
+  updated_at: Date | string;
 }): UserSession {
   return {
     userId: String(user.id),
     username: user.username,
     role: user.role,
     displayName: normalizeDisplayName(user.display_name),
+    userUpdatedAt: new Date(user.updated_at).toISOString(),
     sessionId: randomUUID(),
     exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
   };
@@ -185,11 +190,18 @@ async function getActiveSessionUser(req: express.Request) {
   if (!session) return null;
   await ensureUsersTable();
   const result = await pool.query(
-    "SELECT id, username, display_name, role, is_active FROM app_users WHERE id=$1",
+    "SELECT id, username, display_name, role, is_active, updated_at FROM app_users WHERE id=$1",
     [session.userId],
   );
   const user = result.rows[0];
-  if (!user || !user.is_active || user.role !== session.role) return null;
+  if (
+    !user ||
+    !user.is_active ||
+    user.role !== session.role ||
+    user.username !== session.username ||
+    normalizeDisplayName(user.display_name) !== session.displayName ||
+    new Date(user.updated_at).getTime() !== new Date(session.userUpdatedAt).getTime()
+  ) return null;
   return { session, user };
 }
 
@@ -278,7 +290,7 @@ app.post("/api/auth/bootstrap-owner", async (req, res) => {
       return res.status(409).json({ error: "Первоначальная настройка уже выполнена. Войдите под своей учётной записью." });
     }
     const inserted = await client.query(
-      "INSERT INTO app_users(username, display_name, password_hash, role) VALUES ($1,$2,$3,'owner') RETURNING id, username, display_name, role",
+      "INSERT INTO app_users(username, display_name, password_hash, role) VALUES ($1,$2,$3,'owner') RETURNING id, username, display_name, role, updated_at",
       [username, displayName, hashUserPassword(password)],
     );
     createdUser = inserted.rows[0];
@@ -318,7 +330,7 @@ app.post("/api/auth/login", async (req, res) => {
   try {
     await ensureUsersTable();
     const result = await pool.query(
-      "SELECT id, username, display_name, password_hash, role, is_active FROM app_users WHERE username=$1",
+      "SELECT id, username, display_name, password_hash, role, is_active, updated_at FROM app_users WHERE username=$1",
       [username],
     );
     const user = result.rows[0];
