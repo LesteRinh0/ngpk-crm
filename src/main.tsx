@@ -1068,18 +1068,37 @@ function App() {
               <button
                 type="button"
                 className="secondary-btn activity-export"
-                onClick={() => {
-                  const headers = ["Дата и время","Сотрудник","Роль","Действие","Объект","ID объекта","Описание"];
-                  const rows = activityRows.map((entry) => [
-                    new Date(entry.created_at).toLocaleString("ru-RU"),
-                    entry.actor_name, entry.actor_role, activityActionLabel(entry.action),
-                    entry.entity_type, entry.entity_id, entry.summary,
-                  ]);
-                  const csv = [headers, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
-                  const url = URL.createObjectURL(new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
-                  const link = document.createElement("a");
-                  link.href = url; link.download = "ngpk-audit-log.csv"; link.click();
-                  URL.revokeObjectURL(url);
+                onClick={async () => {
+                  try {
+                    const exportRows: ActivityEntry[] = [];
+                    for (let offset = 0; offset < activityTotal; offset += 200) {
+                      const params = new URLSearchParams({ limit: "200", offset: String(offset) });
+                      if (activityQuery.trim()) params.set("q", activityQuery.trim());
+                      if (activityActor) params.set("actor", activityActor);
+                      if (activityAction) params.set("action", activityAction);
+                      if (activityPeriod !== "all") {
+                        const since = new Date();
+                        if (activityPeriod === "today") since.setHours(0, 0, 0, 0);
+                        else since.setDate(since.getDate() - (activityPeriod === "7d" ? 7 : 30));
+                        params.set("since", since.toISOString());
+                      }
+                      const page = await api(`/admin/activity?${params.toString()}`);
+                      exportRows.push(...(Array.isArray(page.items) ? page.items : []));
+                    }
+                    const headers = ["Дата и время","Сотрудник","Роль","Действие","Объект","ID объекта","Описание"];
+                    const rows = exportRows.map((entry) => [
+                      new Date(entry.created_at).toLocaleString("ru-RU"),
+                      entry.actor_name, entry.actor_role, activityActionLabel(entry.action),
+                      entry.entity_type, entry.entity_id, entry.summary,
+                    ]);
+                    const csv = [headers, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(";")).join("\\r\\n");
+                    const url = URL.createObjectURL(new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+                    const link = document.createElement("a");
+                    link.href = url; link.download = "ngpk-audit-log.csv"; link.click();
+                    URL.revokeObjectURL(url);
+                  } catch (error: any) {
+                    setActivityError(error.message || "Не удалось экспортировать журнал");
+                  }
                 }}
                 disabled={!activityRows.length}
               >
