@@ -29,6 +29,7 @@ import {
   Users,
   LogOut,
   UserPlus,
+  LogIn,
 } from "lucide-react";
 import "./style.css";
 import { MapView } from "./MapView";
@@ -699,8 +700,13 @@ function App() {
   }, [section, authUser?.role]);
 
   const requestPrintersAccess = () => {
-    if (printersAccessGranted) {
+    if (authUser?.role === "owner" || printersAccessGranted) {
+      setPrintersAccessGranted(true);
       setSection("printers");
+      return;
+    }
+    if (authUser && authUser.role !== "owner") {
+      say("Раздел «Принтеры» доступен только владельцу. Выйдите и войдите под учётной записью владельца.");
       return;
     }
     setPrintersTabPassword("");
@@ -1153,7 +1159,7 @@ function App() {
           {[
             ["map", "Карта", MapIcon],
             ["printers", "Принтеры", Printer],
-            ...(printersAccessGranted ? [["activity", "Журнал", ClipboardList]] : []),
+            ...(printersAccessGranted ? [["activity", "Журнал", ClipboardList], ["users", "Сотрудники", Users]] : []),
           ].map(([id, label, Icon]: any) => (
             <button
               key={id}
@@ -1178,6 +1184,22 @@ function App() {
             <span />
             Данные сохранены
           </span>
+          {authUser ? (
+            <div className="account-chip">
+              <span className="account-chip-copy">
+                <strong>{authUser.displayName}</strong>
+                <small>{authUser.role === "owner" ? "Владелец" : "Редактор"}</small>
+              </span>
+              <button type="button" className="account-logout" onClick={logoutAccount} title="Выйти">
+                <LogOut size={15} />
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="account-login-btn" onClick={() => setAccountLoginOpen(true)}>
+              <LogIn size={15} />
+              Войти
+            </button>
+          )}
         </div>
       </header>
       {section === "activity" && (
