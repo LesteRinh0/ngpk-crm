@@ -83,14 +83,14 @@ function ActivityNameField({
 }) {
   return (
     <label className="activity-name-field">
-      <span>Ваше имя для журнала</span>
+      <span>ФИО</span>
       <input
         className="activity-name-input"
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Например, Иван"
-        autoComplete="nickname"
+        placeholder="Например, Иванов Иван Иванович"
+        autoComplete="name"
         maxLength={48}
         required
       />
@@ -475,7 +475,7 @@ function App() {
   const loginWithName = async (path: string, password: string) => {
     const displayName = normalizeDisplayName(actorName);
     if (!displayName) {
-      throw new Error("Укажите имя, под которым вас показывать в журнале.");
+      throw new Error("Укажите ФИО для журнала.");
     }
     await api(path, "POST", { password, displayName });
     setActorName(displayName);
