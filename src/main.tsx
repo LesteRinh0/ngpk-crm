@@ -99,15 +99,15 @@ function AccountUsernameField({
 }) {
   return (
     <label className="activity-name-field">
-      <span>Логин</span>
+      <span>ФИО сотрудника</span>
       <input
         className="activity-name-input"
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Например, ivanov"
-        autoComplete="username"
-        maxLength={32}
+        placeholder="Иванов Иван Иванович"
+        autoComplete="name"
+        maxLength={80}
         required
       />
     </label>
@@ -328,6 +328,10 @@ function App() {
   const [accountLoginOpen, setAccountLoginOpen] = useState(false);
   const [accountLoginPassword, setAccountLoginPassword] = useState("");
   const [accountLoginError, setAccountLoginError] = useState("");
+  const [adminLoginOpen, setAdminLoginOpen] = useState(false);
+  const [adminPassword, setAdminPassword] = useState("");
+  const [adminLoginError, setAdminLoginError] = useState("");
+  const [pendingAdminAction, setPendingAdminAction] = useState<"printers" | null>(null);
   const [pendingOwnerSection, setPendingOwnerSection] = useState(false);
   const [bootstrapAdminPassword, setBootstrapAdminPassword] = useState("");
   const [bootstrapUsername, setBootstrapUsername] = useState("");
@@ -426,15 +430,16 @@ function App() {
     Promise.all([
       api("/auth/status").catch(() => ({ setupRequired: false })),
       api("/auth/me").catch(() => null),
-    ]).then(([status, current]) => {
+      api("/auth/admin-status").catch(() => ({ admin: false })),
+    ]).then(([status, current, admin]) => {
       if (!active) return;
       setAuthSetupRequired(Boolean(status.setupRequired));
+      setPrintersAccessGranted(Boolean(admin.admin));
       if (current?.user) {
         const user = current.user as AuthUser;
         setAuthUser(user);
         setEditMode(true);
-        setPrintersAccessGranted(user.role === "owner");
-        setLoginUsername(user.username);
+        setLoginUsername(user.displayName);
       }
     }).finally(() => {
       if (active) setAuthReady(true);
@@ -548,20 +553,34 @@ function App() {
   };
 
   const loginWithAccount = async (password: string) => {
-    const username = loginUsername.trim().toLocaleLowerCase("ru-RU");
-    if (!username) throw new Error("Введите личный логин.");
-    const result = await api("/auth/login", "POST", { username, password });
+    const displayName = loginUsername.trim().replace(/\\s+/g, " ");
+    if (!displayName) throw new Error("Введите ФИО сотрудника.");
+    const result = await api("/auth/login", "POST", { displayName, password });
     const user = result.user as AuthUser;
     setAuthUser(user);
     setEditMode(true);
-    setPrintersAccessGranted(user.role === "owner");
-    setLoginUsername(user.username);
-    try {
-      window.localStorage.setItem(AUTH_USERNAME_STORAGE_KEY, user.username);
-    } catch {
-      // The signed session remains valid if local storage is unavailable.
-    }
+    setLoginUsername(user.displayName);
+    try { window.localStorage.setItem(AUTH_USERNAME_STORAGE_KEY, user.displayName); } catch {}
     return user;
+  };
+
+  const loginAdmin = async (password: string) => {
+    await api("/auth/admin-login", "POST", { password });
+    setPrintersAccessGranted(true);
+    setAdminLoginOpen(false);
+    setAdminPassword("");
+    setAdminLoginError("");
+    if (pendingAdminAction === "printers") { setSection("printers"); setPendingAdminAction(null); }
+    say("Доступ администратора открыт до закрытия браузера");
+  };
+
+  const submitAdminLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setAdminLoginError("");
+    setPasswordBusy(true);
+    try { await loginAdmin(adminPassword); }
+    catch (error: any) { setAdminLoginError(error.message || "Не удалось подтвердить пароль"); setAdminPassword(""); }
+    finally { setPasswordBusy(false); }
   };
 
   const persistSavedUsername = (username: string) => {
@@ -728,19 +747,11 @@ function App() {
   }, [section, authUser?.role]);
 
   const requestPrintersAccess = () => {
-    if (authUser?.role === "owner" || printersAccessGranted) {
-      setPrintersAccessGranted(true);
-      setSection("printers");
-      return;
-    }
-    if (authUser) {
-      say("Раздел «Принтеры» доступен только владельцу.");
-      return;
-    }
-    setPendingOwnerSection(true);
-    setAccountLoginError("");
-    setAccountLoginPassword("");
-    setAccountLoginOpen(true);
+    if (printersAccessGranted) { setSection("printers"); return; }
+    setPendingAdminAction("printers");
+    setAdminLoginError("");
+    setAdminPassword("");
+    setAdminLoginOpen(true);
   };
   const jump = (p: Item) => {
     if (!p.room_id) {
@@ -1201,7 +1212,7 @@ function App() {
           {[
             ["map", "Карта", MapIcon],
             ["printers", "Принтеры", Printer],
-            ...(printersAccessGranted ? [["activity", "Журнал", ClipboardList], ["users", "Сотрудники", Users]] : []),
+            ...(printersAccessGranted ? [["activity", "Журнал", ClipboardList]] : []),
           ].map(([id, label, Icon]: any) => (
             <button
               key={id}
@@ -1230,7 +1241,7 @@ function App() {
             <div className="account-chip">
               <span className="account-chip-copy">
                 <strong>{authUser.displayName}</strong>
-                <small>{authUser.role === "owner" ? "Владелец" : "Редактор"}</small>
+                <small>Сотрудник</small>
               </span>
               <button type="button" className="account-logout" onClick={logoutAccount} title="Выйти">
                 <LogOut size={15} />
@@ -1340,7 +1351,7 @@ function App() {
           )}
         </main>
       )}
-      {section === "users" && authUser?.role === "owner" && (
+      {false && section === "users" && authUser?.role === "owner" && (
         <main className="content-page staff-page">
           <div className="activity-page-heading">
             <div>
@@ -2650,7 +2661,7 @@ function App() {
               setPrinterPasswordError("");
               setPasswordBusy(true);
               try {
-                await loginWithAccount(printerPassword);
+                await loginAdmin(printerPassword);
                 setPrinterPasswordOpen(false);
                 setPrinterPassword("");
                 setRoom(pendingPrinterRoom);
@@ -2746,8 +2757,7 @@ function App() {
               setPrintersTabPasswordError("");
               setPasswordBusy(true);
               try {
-                const user = await loginWithAccount(printersTabPassword);
-                if (user.role !== "owner") throw new Error("Раздел «Принтеры» доступен только владельцу.");
+                await loginAdmin(printersTabPassword);
                 setPrintersTabPasswordOpen(false);
                 setPrintersTabPassword("");
                 setSection("printers");
@@ -2842,8 +2852,7 @@ function App() {
               setMapPasswordError("");
               setPasswordBusy(true);
               try {
-                const user = await loginWithAccount(mapPassword);
-                setPrintersAccessGranted(user.role === "owner");
+                await loginWithAccount(mapPassword);
                 setEditMode(true);
                 setMapPasswordOpen(false);
                 setMapPassword("");
@@ -2916,6 +2925,27 @@ function App() {
           </form>
         </div>
       )}
+      {adminLoginOpen && (
+        <div className="modal-backdrop map-password-backdrop" onMouseDown={(e) => {
+          if (e.target === e.currentTarget && !passwordBusy) {
+            setAdminLoginOpen(false); setAdminPassword(""); setAdminLoginError(""); setPendingAdminAction(null);
+          }
+        }}>
+          <form className="modal map-password-modal" onSubmit={submitAdminLogin}>
+            <div className="modal-head">
+              <div><div className="eyebrow">ЗАЩИЩЁННЫЙ РАЗДЕЛ</div><h2>Доступ администратора</h2></div>
+              <button type="button" className="icon-btn" onClick={() => { setAdminLoginOpen(false); setPendingAdminAction(null); }} aria-label="Закрыть"><X size={18} /></button>
+            </div>
+            <p className="password-explainer">Введите ADMIN_PASSWORD для доступа к принтерам и журналу. Доступ сохранится до закрытия браузера.</p>
+            <PasswordField label="Пароль администратора" value={adminPassword} onChange={setAdminPassword} autoComplete="current-password" />
+            {adminLoginError && <p className="form-error" role="alert">{adminLoginError}</p>}
+            <div className="modal-actions">
+              <button type="button" className="secondary-btn" onClick={() => { setAdminLoginOpen(false); setPendingAdminAction(null); }}>Отмена</button>
+              <button className="primary-btn" type="submit" disabled={passwordBusy}><Check size={15} />{passwordBusy ? "Проверяем…" : "Подтвердить"}</button>
+            </div>
+          </form>
+        </div>
+      )}
       {accountLoginOpen && !authUser && !authSetupRequired && (
         <div className="modal-backdrop map-password-backdrop" onMouseDown={(e) => {
           if (e.target === e.currentTarget && !passwordBusy) {
@@ -2936,7 +2966,7 @@ function App() {
               </button>
             </div>
             <p className="password-explainer">
-              Войдите один раз. После входа редактирование будет доступно без повторного ввода пароля в течение рабочего сеанса.
+              Введите ФИО и общий пароль. Доступ к редактированию сохранится на 24 часа.
             </p>
             <AccountUsernameField value={loginUsername} onChange={setLoginUsername} />
             <PasswordField label="Пароль" value={accountLoginPassword} onChange={setAccountLoginPassword} />
