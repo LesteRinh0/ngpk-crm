@@ -716,7 +716,7 @@ function App() {
       setSection("printers");
       return;
     }
-    if (authUser && authUser.role !== "owner") {
+    if (authUser) {
       say("Раздел «Принтеры» доступен только владельцу.");
       return;
     }
