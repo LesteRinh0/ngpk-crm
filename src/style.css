@@ -11076,7 +11076,7 @@ button.active:not(.status-dot),
 .activity-export, .activity-refresh { min-height: 38px; }
 .activity-stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
 }
 .activity-stat {
