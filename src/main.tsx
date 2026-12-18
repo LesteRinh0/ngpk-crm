@@ -929,7 +929,7 @@ function App() {
   };
 
   const requestNewPrinter = (targetRoom: Item | null = null) => {
-    if (editMode) {
+    if (printersAccessGranted) {
       setRoom(targetRoom);
       setEditing(null);
       setModal("printer");
