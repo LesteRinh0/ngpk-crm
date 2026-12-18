@@ -331,6 +331,9 @@ function App() {
   const [compatibilitySearchLoading, setCompatibilitySearchLoading] =
     useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [staffLoginOpen, setStaffLoginOpen] = useState(false);
+  const [staffLoginPassword, setStaffLoginPassword] = useState("");
+  const [staffLoginError, setStaffLoginError] = useState("");
   const [restoreRoomLabelsBusy, setRestoreRoomLabelsBusy] = useState(false);
   const [printersAccessGranted, setPrintersAccessGranted] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
@@ -368,6 +371,13 @@ function App() {
     api("/auth/admin-status").then((result) => {
       setPrintersAccessGranted(Boolean(result.admin));
     }).catch(() => setPrintersAccessGranted(false));
+    api("/auth/staff-status").then((result) => {
+      if (result.authenticated && result.user?.displayName) {
+        setActorName(result.user.displayName);
+      } else {
+        setStaffLoginOpen(true);
+      }
+    }).catch(() => setStaffLoginOpen(true));
   }, []);
   useEffect(() => {
     const allowed = getAvailableFloors(
@@ -496,6 +506,26 @@ function App() {
       // The current session still has the name even if browser storage is unavailable.
     }
     return displayName;
+  };
+  const submitStaffLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setStaffLoginError("");
+    setPasswordBusy(true);
+    try {
+      const displayName = normalizeDisplayName(actorName);
+      if (!displayName) throw new Error("Укажите ФИО сотрудника.");
+      await api("/auth/staff-login", "POST", { displayName, password: staffLoginPassword });
+      setActorName(displayName);
+      try { window.localStorage.setItem(DISPLAY_NAME_STORAGE_KEY, displayName); } catch {}
+      setStaffLoginPassword("");
+      setStaffLoginOpen(false);
+      say("Вход выполнен. Сеанс действует 24 часа.");
+    } catch (error: any) {
+      setStaffLoginError(error.message || "Не удалось выполнить вход");
+      setStaffLoginPassword("");
+    } finally {
+      setPasswordBusy(false);
+    }
   };
   const requestPrintersAccess = () => {
     if (printersAccessGranted) {
@@ -943,6 +973,35 @@ function App() {
 
   return (
     <div className="app">
+      {staffLoginOpen && (
+        <div className="modal-backdrop map-password-backdrop">
+          <form className="modal map-password-modal" onSubmit={submitStaffLogin}>
+            <div className="modal-head">
+              <div>
+                <div className="eyebrow">ВХОД В СИСТЕМУ</div>
+                <h2>Представьтесь, пожалуйста</h2>
+              </div>
+            </div>
+            <p className="password-explainer">
+              Укажите ФИО и общий пароль сотрудника. Вход сохранится на 24 часа.
+            </p>
+            <ActivityNameField value={actorName} onChange={setActorName} />
+            <PasswordField
+              label="Общий пароль"
+              value={staffLoginPassword}
+              onChange={setStaffLoginPassword}
+              placeholder="Введите EDIT_PASSWORD"
+            />
+            {staffLoginError && <p className="form-error" role="alert">{staffLoginError}</p>}
+            <div className="modal-actions">
+              <button className="primary-btn" type="submit" disabled={passwordBusy}>
+                <Check size={15} />
+                {passwordBusy ? "Проверяем…" : "Войти"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
       <header className="topbar">
         <div className="brand" aria-label="НГПК">
           <img className="brandmark" src="/ngpk-logo.webp" alt="Логотип НГПК" />
