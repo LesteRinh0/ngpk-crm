@@ -618,6 +618,7 @@ function App() {
     setSection("map");
     setAccountLoginOpen(false);
     setAccountLoginPassword("");
+    setPendingOwnerSection(false);
     setRoom(null);
     setPrinter(null);
     say("Вы вышли из системы");
@@ -2904,6 +2905,7 @@ function App() {
             setAccountLoginOpen(false);
             setAccountLoginPassword("");
             setAccountLoginError("");
+            setPendingOwnerSection(false);
           }
         }}>
           <form className="modal map-password-modal" onSubmit={submitAccountLogin}>
@@ -2912,7 +2914,7 @@ function App() {
                 <div className="eyebrow">ЛИЧНАЯ УЧЁТНАЯ ЗАПИСЬ</div>
                 <h2>Вход в НГПК CRM</h2>
               </div>
-              <button type="button" className="icon-btn" onClick={() => setAccountLoginOpen(false)} aria-label="Закрыть">
+              <button type="button" className="icon-btn" onClick={() => { setAccountLoginOpen(false); setPendingOwnerSection(false); }} aria-label="Закрыть">
                 <X size={18} />
               </button>
             </div>
@@ -2923,7 +2925,7 @@ function App() {
             <PasswordField label="Пароль" value={accountLoginPassword} onChange={setAccountLoginPassword} />
             {accountLoginError && <p className="form-error" role="alert">{accountLoginError}</p>}
             <div className="modal-actions">
-              <button type="button" className="secondary-btn" onClick={() => setAccountLoginOpen(false)}>
+              <button type="button" className="secondary-btn" onClick={() => { setAccountLoginOpen(false); setPendingOwnerSection(false); }}>
                 Отмена
               </button>
               <button className="primary-btn" type="submit" disabled={passwordBusy}>
