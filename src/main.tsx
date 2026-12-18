@@ -1297,6 +1297,133 @@ function App() {
           )}
         </main>
       )}
+      {section === "users" && authUser?.role === "owner" && (
+        <main className="content-page staff-page">
+          <div className="activity-page-heading">
+            <div>
+              <div className="eyebrow">УПРАВЛЕНИЕ ДОСТУПОМ</div>
+              <h1>Сотрудники</h1>
+              <p>Личные учётные записи для входа в НГПК CRM. Пароли сотрудников не отображаются.</p>
+            </div>
+            <button type="button" className="primary-btn" onClick={openNewStaffForm}>
+              <UserPlus size={15} />
+              Добавить сотрудника
+            </button>
+          </div>
+          {staffError && <p className="form-error" role="alert">{staffError}</p>}
+          {staffLoading ? (
+            <div className="activity-empty">Загружаем сотрудников…</div>
+          ) : (
+            <div className="staff-list">
+              {staffRows.map((user) => (
+                <article className={`staff-card ${user.is_active ? "" : "staff-card-disabled"}`} key={user.id}>
+                  <div className="staff-card-identity">
+                    <strong>{user.display_name}</strong>
+                    <span>@{user.username}</span>
+                  </div>
+                  <span className={`staff-role staff-role-${user.role}`}>
+                    {user.role === "owner" ? "Владелец" : "Редактор"}
+                  </span>
+                  <span className={`staff-status ${user.is_active ? "is-active" : "is-disabled"}`}>
+                    {user.is_active ? "Активен" : "Отключён"}
+                  </span>
+                  <div className="staff-card-actions">
+                    <button type="button" className="secondary-btn" onClick={() => openStaffEditor(user)}>
+                      Изменить
+                    </button>
+                    <button
+                      type="button"
+                      className={user.is_active ? "staff-disable-btn" : "staff-enable-btn"}
+                      onClick={() => toggleStaffActive(user)}
+                    >
+                      {user.is_active ? "Отключить" : "Включить"}
+                    </button>
+                  </div>
+                </article>
+              ))}
+              {!staffRows.length && <div className="activity-empty">Учётных записей пока нет.</div>}
+            </div>
+          )}
+          {staffFormOpen && (
+            <div className="modal-backdrop" onMouseDown={(e) => {
+              if (e.target === e.currentTarget && !staffSaving) setStaffFormOpen(false);
+            }}>
+              <form className="modal staff-form" onSubmit={saveStaff}>
+                <div className="modal-head">
+                  <div>
+                    <div className="eyebrow">УЧЁТНЫЕ ЗАПИСИ</div>
+                    <h2>{staffEditingId ? "Изменить сотрудника" : "Добавить сотрудника"}</h2>
+                  </div>
+                  <button type="button" className="icon-btn" onClick={() => setStaffFormOpen(false)} aria-label="Закрыть">
+                    <X size={18} />
+                  </button>
+                </div>
+                <div className="staff-form-grid">
+                  <label>
+                    Логин
+                    <input
+                      value={staffUsername}
+                      onChange={(e) => setStaffUsername(e.target.value)}
+                      placeholder="Например, ivanov"
+                      minLength={3}
+                      maxLength={32}
+                      pattern="[A-Za-zА-Яа-яЁё0-9._-]+"
+                      disabled={Boolean(staffEditingId)}
+                      required
+                    />
+                    <small>3–32 символа: буквы, цифры, точка, дефис или подчёркивание.</small>
+                  </label>
+                  <label>
+                    ФИО
+                    <input
+                      value={staffDisplayName}
+                      onChange={(e) => setStaffDisplayName(e.target.value)}
+                      placeholder="Иванов Иван Иванович"
+                      maxLength={80}
+                      required
+                    />
+                  </label>
+                </div>
+                <label>
+                  Роль
+                  <select value={staffRole} onChange={(e) => setStaffRole(e.target.value as "editor" | "owner")}>
+                    <option value="editor">Редактор — работа с помещениями и оборудованием</option>
+                    <option value="owner">Владелец — полный доступ, журнал и сотрудники</option>
+                  </select>
+                </label>
+                <label>
+                  {staffEditingId ? "Новый пароль (необязательно)" : "Пароль"}
+                  <input
+                    type="password"
+                    value={staffPassword}
+                    onChange={(e) => setStaffPassword(e.target.value)}
+                    placeholder={staffEditingId ? "Оставьте пустым, чтобы не менять" : "Минимум 10 символов"}
+                    minLength={10}
+                    autoComplete="new-password"
+                    required={!staffEditingId}
+                  />
+                </label>
+                {staffEditingId && (
+                  <label className="staff-active-toggle">
+                    <input type="checkbox" checked={staffActive} onChange={(e) => setStaffActive(e.target.checked)} />
+                    Учётная запись активна
+                  </label>
+                )}
+                {staffError && <p className="form-error" role="alert">{staffError}</p>}
+                <div className="modal-actions">
+                  <button type="button" className="secondary-btn" onClick={() => setStaffFormOpen(false)} disabled={staffSaving}>
+                    Отмена
+                  </button>
+                  <button className="primary-btn" disabled={staffSaving}>
+                    <Check size={15} />
+                    {staffSaving ? "Сохраняем…" : "Сохранить"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+        </main>
+      )}
       {section === "map" && (
         <MapView
           data={data}
