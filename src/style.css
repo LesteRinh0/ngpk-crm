@@ -8058,6 +8058,21 @@ button.active:not(.status-dot),
   color: #202a35;
 }
 
+.map-stage-actions .map-restore-labels {
+  border-color: #e2c5b6;
+  background: #fff8f4;
+  color: #85452f;
+}
+.map-stage-actions .map-restore-labels:hover:not(:disabled) {
+  border-color: #c98e72;
+  background: #fbece4;
+  color: #71351f;
+}
+.map-stage-actions .map-restore-labels:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .map-password-modal {
   width: min(420px, calc(100vw - 32px));
 }

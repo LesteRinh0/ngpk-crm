@@ -80,6 +80,10 @@ Vercel serves the static frontend from `public/` and sends API requests to the E
 - Never add credentials, database connection strings, user data exports, or database backups to commits.
 - Removing a file from the current branch does not erase it from older Git commits. Historical database files must be removed separately from Git history if permanent removal is required.
 
+## Restore room names and display numbers from the browser
+
+Sign in to **Управление** on the map with the owner password. A **Вернуть кабинеты** action appears beside the management controls. It restores room names and display numbers from the committed floor plans after a confirmation prompt. The API checks the owner session again, creates a backup table named `rooms_labels_backup_*`, and updates only `rooms.name` and `rooms.display_number`. Printer records, printer locations, placement permissions, and history are left unchanged.
+
 ## Restore room names and display numbers
 
 The source names and display labels are kept in the static floor plans under `src/`. To inspect differences between those source labels and Neon without changing any data, run:

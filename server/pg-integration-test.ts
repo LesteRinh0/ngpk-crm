@@ -69,6 +69,10 @@ try {
     }, 403, editorCookie);
   });
 
+  await check("editor cannot restore room names and numbers", async () => {
+    await expectStatus("/admin/restore-room-labels", "POST", {}, 403, editorCookie);
+  });
+
   const bootstrap = await request("/bootstrap");
   assert(bootstrap.response.ok, `bootstrap: HTTP ${bootstrap.response.status}`);
   const models: any[] = bootstrap.body.models || [];

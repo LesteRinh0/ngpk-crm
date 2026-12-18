@@ -49,6 +49,8 @@ type Props = {
   editMode: boolean;
   setEditMode: (v: boolean) => void;
   onRequestMapManagement: () => void;
+  onRestoreRoomLabels: () => void;
+  restoreRoomLabelsBusy: boolean;
   onEditRoom: (r: Item) => void;
   onTogglePlacement: (r: Item) => void;
   onAddPrinter: (r: Item) => void;
@@ -75,6 +77,8 @@ export function MapView({
   editMode,
   setEditMode,
   onRequestMapManagement,
+  onRestoreRoomLabels,
+  restoreRoomLabelsBusy,
   onEditRoom,
   onTogglePlacement,
   onAddPrinter,
@@ -1392,6 +1396,18 @@ export function MapView({
               <Edit2 size={13} />
               {editMode ? "Завершить управление" : "Управление"}
             </button>
+            {editMode && (
+              <button
+                type="button"
+                className="map-manage-toggle map-restore-labels"
+                onClick={onRestoreRoomLabels}
+                disabled={restoreRoomLabelsBusy}
+                title="Вернуть исходные названия и номера помещений"
+              >
+                <RotateCcw size={13} />
+                {restoreRoomLabelsBusy ? "Восстанавливаем…" : "Вернуть кабинеты"}
+              </button>
+            )}
             <span className="room-total">
               <Building2 size={14} />
               {planVisibleRoomCount} помещений

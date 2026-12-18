@@ -1,8 +1,9 @@
 
 import express from "express";
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { pool } from "./database.ts";
 import { searchExternalCatalog } from "./catalogSources.ts";
+import { floorPlanRegistry } from "../src/plans/registry.ts";
 
 const app = express();
 
@@ -67,12 +68,101 @@ function writeAccess(req: express.Request, res: express.Response, next: express.
   if (req.method === "OPTIONS") return next();
   const session = readSession(req);
   if (!session) return res.status(401).json({ error: "Требуется подтверждение доступа. Введите пароль редактирования." });
-  const ownerOnly = /^\/api\/printers\/\d+$/.test(path) && req.method !== "POST";
+  const ownerOnly =
+    (req.method === "POST" && path === "/api/admin/restore-room-labels") ||
+    (/^\\/api\\/printers\\/\\d+$/.test(path) && req.method !== "POST");
   if (ownerOnly && session.role !== "owner")
     return res.status(403).json({ error: "Для этой операции нужен пароль администратора." });
   next();
 }
 app.use(writeAccess);
+
+// Restore room names and visible numbers from the version-controlled floor plans.
+// The operation is owner-only, transactional, and creates a full rooms snapshot first.
+app.post("/api/admin/restore-room-labels", async (_req, res) => {
+  const expectedByKey = new Map<string, { mapKey: string; name: string; displayNumber: string | null }>();
+
+  for (const entry of floorPlanRegistry) {
+    for (const room of entry.plan?.rooms ?? []) {
+      const mapKey = String(room.key || "").trim();
+      if (!mapKey) continue;
+
+      const expected = {
+        mapKey,
+        name: String(room.name ?? ""),
+        displayNumber: room.displayNumber?.trim() || null,
+      };
+      const previous = expectedByKey.get(mapKey);
+      if (previous && (
+        previous.name !== expected.name ||
+        previous.displayNumber !== expected.displayNumber
+      )) {
+        return res.status(500).json({
+          error: `В планах найдены противоречивые данные для помещения ${mapKey}.`,
+        });
+      }
+      expectedByKey.set(mapKey, expected);
+    }
+  }
+
+  const expected = [...expectedByKey.values()];
+  if (!expected.length) {
+    return res.status(500).json({ error: "Не удалось получить исходные помещения из планов." });
+  }
+
+  const keys = expected.map((item) => item.mapKey);
+  const names = expected.map((item) => item.name);
+  const displayNumbers = expected.map((item) => item.displayNumber);
+  const backupTable = `rooms_labels_backup_${randomUUID().replace(/-/g, "")}`;
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const matchedResult = await client.query(
+      "SELECT COUNT(*)::int AS matched FROM rooms WHERE map_key = ANY($1::text[])",
+      [keys],
+    );
+    const matched = Number(matchedResult.rows[0]?.matched || 0);
+    if (!matched) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({
+        error: "В Neon не найдены помещения, соответствующие исходным планам.",
+      });
+    }
+
+    await client.query(`CREATE TABLE "${backupTable}" AS SELECT * FROM rooms`);
+    const updatedResult = await client.query(
+      `UPDATE rooms AS target
+          SET name = source.name,
+              display_number = source.display_number
+         FROM unnest($1::text[], $2::text[], $3::text[])
+              AS source(map_key, name, display_number)
+        WHERE target.map_key = source.map_key
+          AND (
+            target.name IS DISTINCT FROM source.name
+            OR target.display_number IS DISTINCT FROM source.display_number
+          )
+        RETURNING target.id`,
+      [keys, names, displayNumbers],
+    );
+
+    await client.query("COMMIT");
+    res.json({
+      ok: true,
+      matched,
+      missing: expected.length - matched,
+      updated: updatedResult.rowCount ?? 0,
+      backupTable,
+    });
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    console.error("Room label restore failed:", error);
+    res.status(500).json({ error: "Не удалось восстановить названия и номера помещений." });
+  } finally {
+    client.release();
+  }
+});
 
 app.get("/api/health", async (_req, res) => {
   try {

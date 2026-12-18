@@ -145,6 +145,7 @@ function App() {
   const [compatibilitySearchLoading, setCompatibilitySearchLoading] =
     useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [restoreRoomLabelsBusy, setRestoreRoomLabelsBusy] = useState(false);
   const [printersAccessGranted, setPrintersAccessGranted] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [confirmation, setConfirmation] = useState<ConfirmationOptions | null>(
@@ -735,6 +736,35 @@ function App() {
             setMapPassword("");
             setMapPasswordError("");
             setMapPasswordOpen(true);
+          }}
+          restoreRoomLabelsBusy={restoreRoomLabelsBusy}
+          onRestoreRoomLabels={async () => {
+            if (restoreRoomLabelsBusy) return;
+            const approved = await askConfirmation({
+              title: "Восстановить исходные названия и номера кабинетов?",
+              message:
+                "Названия и отображаемые номера помещений будут возвращены к значениям исходных планов этажей. Перед изменением в Neon создастся резервная копия таблицы помещений. Принтеры, их расположение, доступность помещений и история не изменятся.",
+              confirmLabel: "Восстановить",
+              destructive: true,
+            });
+            if (!approved) return;
+            setRestoreRoomLabelsBusy(true);
+            try {
+              const result = await api("/admin/restore-room-labels", "POST", {});
+              await refresh();
+              setRoom(null);
+              setPrinter(null);
+              setSelectedPrinterId(null);
+              say(
+                result.missing
+                  ? `Восстановлено: ${result.updated}. Не найдено помещений по планам: ${result.missing}.`
+                  : `Восстановлено помещений: ${result.updated}. Резервная копия создана в Neon.`,
+              );
+            } catch (error: any) {
+              say(error.message || "Не удалось восстановить названия кабинетов");
+            } finally {
+              setRestoreRoomLabelsBusy(false);
+            }
           }}
           onEditRoom={(r) => {
             if (Number(r.printer_placement_allowed) === 0 && !editMode) {
