@@ -2205,7 +2205,7 @@ function App() {
               setRoomEditPasswordError("");
               setPasswordBusy(true);
               try {
-                await loginWithName("/rooms/verify-edit-password", roomEditPassword);
+                await loginWithAccount(roomEditPassword);
                 setRoomEditPasswordOpen(false);
                 setRoomEditPassword("");
                 setEditing(pendingRoomEdit);
@@ -2245,7 +2245,7 @@ function App() {
               Введите пароль, чтобы изменить номер или название этого помещения.
               После проверки откроется форма редактирования.
             </p>
-            <ActivityNameField value={actorName} onChange={setActorName} />
+            <AccountUsernameField value={loginUsername} onChange={setLoginUsername} />
             <PasswordField
               label="Пароль"
               value={roomEditPassword}
@@ -2301,7 +2301,7 @@ function App() {
               setPrinterPasswordError("");
               setPasswordBusy(true);
               try {
-                await loginWithName("/printers/verify-add-password", printerPassword);
+                await loginWithAccount(printerPassword);
                 setPrinterPasswordOpen(false);
                 setPrinterPassword("");
                 setRoom(pendingPrinterRoom);
@@ -2342,7 +2342,7 @@ function App() {
               Пароль разрешает добавление устройства. После проверки откроется
               карточка принтера, а выбранное помещение сохранится автоматически.
             </p>
-            <ActivityNameField value={actorName} onChange={setActorName} />
+            <AccountUsernameField value={loginUsername} onChange={setLoginUsername} />
             <PasswordField
               label="Пароль"
               value={printerPassword}
@@ -2397,8 +2397,8 @@ function App() {
               setPrintersTabPasswordError("");
               setPasswordBusy(true);
               try {
-                await loginWithName("/printers/verify-management-password", printersTabPassword);
-                setPrintersAccessGranted(true);
+                const user = await loginWithAccount(printersTabPassword);
+                if (user.role !== "owner") throw new Error("Раздел «Принтеры» доступен только владельцу.");
                 setPrintersTabPasswordOpen(false);
                 setPrintersTabPassword("");
                 setSection("printers");
@@ -2439,7 +2439,7 @@ function App() {
               После проверки пароля откроется список принтеров и инструменты
               управления оборудованием.
             </p>
-            <ActivityNameField value={actorName} onChange={setActorName} />
+            <AccountUsernameField value={loginUsername} onChange={setLoginUsername} />
             <PasswordField
               label="Пароль управления"
               value={printersTabPassword}
@@ -2493,8 +2493,8 @@ function App() {
               setMapPasswordError("");
               setPasswordBusy(true);
               try {
-                await loginWithName("/map/verify-password", mapPassword);
-                setPrintersAccessGranted(true);
+                const user = await loginWithAccount(mapPassword);
+                setPrintersAccessGranted(user.role === "owner");
                 setEditMode(true);
                 setMapPasswordOpen(false);
                 setMapPassword("");
@@ -2532,7 +2532,7 @@ function App() {
               Пароль включит режим управления картой: вы сможете редактировать
               помещения и их доступность для размещения принтеров.
             </p>
-            <ActivityNameField value={actorName} onChange={setActorName} />
+            <AccountUsernameField value={loginUsername} onChange={setLoginUsername} />
             <PasswordField
               label="Пароль"
               value={mapPassword}
