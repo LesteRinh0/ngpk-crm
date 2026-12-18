@@ -1063,7 +1063,7 @@ app.post("/api/catalog/import-commit", async (req, res) => {
 });
 
 
-const port = Number(process.env.PG_API_PORT || 3002);
+const port = Number(process.env.PORT || process.env.PG_API_PORT || 3002);
 
 app.listen(port, "0.0.0.0", () => {
   console.log(`NGPK PostgreSQL API: http://localhost:${port}`);
