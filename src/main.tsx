@@ -53,6 +53,7 @@ type Data = {
 type ActivityEntry = {
   id: number | string;
   actor_name: string;
+  actor_username?: string;
   actor_role: "editor" | "owner";
   action: string;
   entity_type: string;
@@ -1236,6 +1237,7 @@ function App() {
                       <div className="activity-card-top">
                         <div className="activity-actor">
                           <strong>{entry.actor_name}</strong>
+                          {entry.actor_username && <span>@{entry.actor_username}</span>}
                           <span>{entry.actor_role === "owner" ? "Владелец" : "Редактор"}</span>
                         </div>
                         <div className={`activity-action activity-action-${entry.action}`}>
