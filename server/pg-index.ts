@@ -66,6 +66,16 @@ function clearAdminAccess(res: express.Response): void {
 }
 function isAdminProtectedRequest(req: express.Request): boolean {
   if (req.path.startsWith("/api/admin/")) return true;
+
+  // Staff who have completed the normal 24-hour sign-in may edit room labels
+  // and register a new printer. Other room/map/printer management stays admin-only.
+  const isRoomLabelEdit = req.path.startsWith("/api/rooms/") &&
+    /^\\/api\\/rooms\\/\\d+$/.test(req.path) && req.method === "PATCH";
+  if (isRoomLabelEdit) return false;
+
+  const isPrinterRegistration = req.path === "/api/printers" && req.method === "POST";
+  if (isPrinterRegistration) return false;
+
   if ((req.path === "/api/rooms" || req.path.startsWith("/api/rooms/") ||
        req.path === "/api/map" || req.path.startsWith("/api/map/")) &&
       req.method !== "GET" && req.method !== "HEAD") return true;
