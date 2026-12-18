@@ -440,6 +440,8 @@ function App() {
         setAuthUser(user);
         setEditMode(true);
         setLoginUsername(user.displayName);
+      } else {
+        setAccountLoginOpen(true);
       }
     }).finally(() => {
       if (active) setAuthReady(true);
