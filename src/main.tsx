@@ -25,6 +25,7 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
+  ClipboardList,
 } from "lucide-react";
 import "./style.css";
 import { MapView } from "./MapView";
@@ -44,6 +45,133 @@ type Data = {
   printers: Item[];
   printerHistory: Item[];
 };
+
+type ActivityEntry = {
+  id: number | string;
+  actor_name: string;
+  actor_role: "editor" | "owner";
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  summary: string;
+  before_data: Record<string, any> | null;
+  after_data: Record<string, any> | null;
+  request_data: Record<string, any>;
+  created_at: string;
+};
+
+const DISPLAY_NAME_STORAGE_KEY = "ngpk-crm-activity-name-v1";
+
+function readSavedDisplayName(): string {
+  try {
+    return window.localStorage.getItem(DISPLAY_NAME_STORAGE_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function normalizeDisplayName(value: string): string {
+  return value.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 48);
+}
+
+function ActivityNameField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="activity-name-field">
+      <span>Ваше имя для журнала</span>
+      <input
+        className="activity-name-input"
+        type="text"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Например, Иван"
+        autoComplete="nickname"
+        maxLength={48}
+        required
+      />
+    </label>
+  );
+}
+
+const activityFieldLabels: Record<string, string> = {
+  name: "Название",
+  display_number: "Номер кабинета",
+  inventory: "Инвентарный номер",
+  brand: "Производитель",
+  model: "Модель",
+  room_id: "Помещение",
+  status: "Статус",
+  cartridge_id: "Картридж",
+  responsible: "Ответственный",
+  serial_number: "Серийный номер",
+  note: "Примечание",
+  printer_placement_allowed: "Размещение принтеров",
+  technology: "Технология",
+  color_mode: "Цветность",
+  print_format: "Формат",
+  article_number: "Артикул",
+  color: "Цвет",
+  manufacturer: "Производитель",
+  cartridge_type: "Тип картриджа",
+  yield_pages: "Ресурс, страниц",
+  last_refill_date: "Дата заправки",
+  last_cartridge_change_date: "Дата замены картриджа",
+};
+
+function formatActivityValue(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (value === true) return "Да";
+  if (value === false) return "Нет";
+  if (Array.isArray(value)) return value.join(", ") || "—";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
+function getActivityChanges(entry: ActivityEntry) {
+  const before = entry.before_data || {};
+  const after = entry.after_data || {};
+  const preferred = [
+    "name", "display_number", "inventory", "brand", "model", "room_id",
+    "status", "cartridge_id", "responsible", "serial_number", "note",
+    "printer_placement_allowed", "technology", "color_mode", "print_format",
+    "article_number", "color", "manufacturer", "cartridge_type", "yield_pages",
+    "last_refill_date", "last_cartridge_change_date",
+  ];
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])]
+    .filter((key) => !["id", "created_at", "updated_at"].includes(key));
+  keys.sort((a, b) => {
+    const ai = preferred.indexOf(a);
+    const bi = preferred.indexOf(b);
+    return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi);
+  });
+  return keys
+    .filter((key) => JSON.stringify(before[key] ?? null) !== JSON.stringify(after[key] ?? null))
+    .slice(0, 6)
+    .map((key) => ({
+      key,
+      label: activityFieldLabels[key] || key,
+      before: formatActivityValue(before[key]),
+      after: formatActivityValue(after[key]),
+    }));
+}
+
+function activityActionLabel(action: string): string {
+  const labels: Record<string, string> = {
+    login: "Вход",
+    create: "Создание",
+    update: "Изменение",
+    move: "Перемещение",
+    delete: "Удаление",
+    restore: "Восстановление",
+    import: "Импорт",
+  };
+  return labels[action] || "Действие";
+}
 
 type SavedMapLocation = {
   building: BuildingId;
@@ -162,6 +290,12 @@ type ConfirmationOptions = {
 
 function App() {
   const [initialMapLocation] = useState(readSavedMapLocation);
+  const [actorName, setActorName] = useState(readSavedDisplayName);
+  const [activityRows, setActivityRows] = useState<ActivityEntry[]>([]);
+  const [activityTotal, setActivityTotal] = useState(0);
+  const [activityLoading, setActivityLoading] = useState(false);
+  const [activityError, setActivityError] = useState("");
+  const [activityReload, setActivityReload] = useState(0);
   const [data, setData] = useState<Data | null>(null),
     [section, setSection] = useState("map"),
     [building, setBuilding] = useState<number>(initialMapLocation.building),
@@ -247,6 +381,28 @@ function App() {
     }
   }, [building, part, floor]);
   useEffect(() => {
+    if (section !== "activity") return;
+    let active = true;
+    setActivityLoading(true);
+    setActivityError("");
+    api("/admin/activity?limit=100")
+      .then((result) => {
+        if (!active) return;
+        setActivityRows(Array.isArray(result.items) ? result.items : []);
+        setActivityTotal(Number(result.total || 0));
+      })
+      .catch((error: any) => {
+        if (active) setActivityError(error.message || "Не удалось загрузить журнал");
+      })
+      .finally(() => {
+        if (active) setActivityLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [section, activityReload]);
+
+  useEffect(() => {
     if (selectedPrinterId === null) {
       setCompatibilitySearchLoading(false);
       return;
@@ -293,6 +449,21 @@ function App() {
     const resolve = confirmationResolver.current;
     confirmationResolver.current = null;
     resolve?.(approved);
+  };
+
+  const loginWithName = async (path: string, password: string) => {
+    const displayName = normalizeDisplayName(actorName);
+    if (!displayName) {
+      throw new Error("Укажите имя, под которым вас показывать в журнале.");
+    }
+    await api(path, "POST", { password, displayName });
+    setActorName(displayName);
+    try {
+      window.localStorage.setItem(DISPLAY_NAME_STORAGE_KEY, displayName);
+    } catch {
+      // The current session still has the name even if browser storage is unavailable.
+    }
+    return displayName;
   };
   const requestPrintersAccess = () => {
     if (printersAccessGranted) {
@@ -749,6 +920,7 @@ function App() {
           {[
             ["map", "Карта", MapIcon],
             ["printers", "Принтеры", Printer],
+            ...(printersAccessGranted ? [["activity", "Журнал", ClipboardList]] : []),
           ].map(([id, label, Icon]: any) => (
             <button
               key={id}
@@ -775,6 +947,85 @@ function App() {
           </span>
         </div>
       </header>
+      {section === "activity" && (
+        <main className="content-page activity-page">
+          <div className="activity-page-heading">
+            <div>
+              <div className="eyebrow">КОНТРОЛЬ ИСТОРИИ ИЗМЕНЕНИЙ</div>
+              <h1>Журнал действий</h1>
+              <p>Кто входил в систему и какие данные создавал, изменял или удалял.</p>
+            </div>
+            <button
+              type="button"
+              className="secondary-btn activity-refresh"
+              onClick={() => setActivityReload((value) => value + 1)}
+              disabled={activityLoading}
+            >
+              {activityLoading ? "Обновляем…" : "Обновить"}
+            </button>
+          </div>
+          {activityError && <p className="form-error" role="alert">{activityError}</p>}
+          {activityLoading ? (
+            <div className="activity-empty">Загружаем журнал действий…</div>
+          ) : activityRows.length ? (
+            <>
+              <div className="activity-list">
+                {activityRows.map((entry) => {
+                  const changes = getActivityChanges(entry);
+                  return (
+                    <article className="activity-card" key={entry.id}>
+                      <div className="activity-card-top">
+                        <div className="activity-actor">
+                          <strong>{entry.actor_name}</strong>
+                          <span>{entry.actor_role === "owner" ? "Владелец" : "Редактор"}</span>
+                        </div>
+                        <div className={`activity-action activity-action-${entry.action}`}>
+                          {activityActionLabel(entry.action)}
+                        </div>
+                        <time>
+                          {new Date(entry.created_at).toLocaleString("ru-RU", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </time>
+                      </div>
+                      <div className="activity-summary">{entry.summary}</div>
+                      {entry.entity_id && entry.entity_type !== "session" && (
+                        <div className="activity-entity-id">
+                          Объект: {entry.entity_type} · {entry.entity_id}
+                        </div>
+                      )}
+                      {changes.length > 0 && (
+                        <div className="activity-changes">
+                          {changes.map((change) => (
+                            <div className="activity-change" key={change.key}>
+                              <span>{change.label}</span>
+                              <div>
+                                <del>{change.before}</del>
+                                <strong>{change.after}</strong>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+              <div className="activity-count">
+                Показано {activityRows.length} из {activityTotal} событий
+              </div>
+            </>
+          ) : (
+            <div className="activity-empty">
+              {activityError ? "Не удалось получить события." : "Пока нет записей. Входы и изменения появятся здесь."}
+            </div>
+          )}
+        </main>
+      )}
       {section === "map" && (
         <MapView
           data={data}
@@ -1859,9 +2110,7 @@ function App() {
               setRoomEditPasswordError("");
               setPasswordBusy(true);
               try {
-                await api("/rooms/verify-edit-password", "POST", {
-                  password: roomEditPassword,
-                });
+                await loginWithName("/rooms/verify-edit-password", roomEditPassword);
                 setRoomEditPasswordOpen(false);
                 setRoomEditPassword("");
                 setEditing(pendingRoomEdit);
@@ -1901,6 +2150,7 @@ function App() {
               Введите пароль, чтобы изменить номер или название этого помещения.
               После проверки откроется форма редактирования.
             </p>
+            <ActivityNameField value={actorName} onChange={setActorName} />
             <PasswordField
               label="Пароль"
               value={roomEditPassword}
@@ -1956,9 +2206,7 @@ function App() {
               setPrinterPasswordError("");
               setPasswordBusy(true);
               try {
-                await api("/printers/verify-add-password", "POST", {
-                  password: printerPassword,
-                });
+                await loginWithName("/printers/verify-add-password", printerPassword);
                 setPrinterPasswordOpen(false);
                 setPrinterPassword("");
                 setRoom(pendingPrinterRoom);
@@ -1999,6 +2247,7 @@ function App() {
               Пароль разрешает добавление устройства. После проверки откроется
               карточка принтера, а выбранное помещение сохранится автоматически.
             </p>
+            <ActivityNameField value={actorName} onChange={setActorName} />
             <PasswordField
               label="Пароль"
               value={printerPassword}
@@ -2053,9 +2302,7 @@ function App() {
               setPrintersTabPasswordError("");
               setPasswordBusy(true);
               try {
-                await api("/printers/verify-management-password", "POST", {
-                  password: printersTabPassword,
-                });
+                await loginWithName("/printers/verify-management-password", printersTabPassword);
                 setPrintersAccessGranted(true);
                 setPrintersTabPasswordOpen(false);
                 setPrintersTabPassword("");
@@ -2097,6 +2344,7 @@ function App() {
               После проверки пароля откроется список принтеров и инструменты
               управления оборудованием.
             </p>
+            <ActivityNameField value={actorName} onChange={setActorName} />
             <PasswordField
               label="Пароль управления"
               value={printersTabPassword}
@@ -2150,9 +2398,8 @@ function App() {
               setMapPasswordError("");
               setPasswordBusy(true);
               try {
-                await api("/map/verify-password", "POST", {
-                  password: mapPassword,
-                });
+                await loginWithName("/map/verify-password", mapPassword);
+                setPrintersAccessGranted(true);
                 setEditMode(true);
                 setMapPasswordOpen(false);
                 setMapPassword("");
@@ -2190,6 +2437,7 @@ function App() {
               Пароль включит режим управления картой: вы сможете редактировать
               помещения и их доступность для размещения принтеров.
             </p>
+            <ActivityNameField value={actorName} onChange={setActorName} />
             <PasswordField
               label="Пароль"
               value={mapPassword}
