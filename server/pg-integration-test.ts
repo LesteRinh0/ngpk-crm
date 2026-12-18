@@ -1,14 +1,18 @@
 import "dotenv/config";
 
 const base = (process.env.PG_API_TEST_URL || "http://localhost:3002").replace(/\/$/, "");
-const editPassword = process.env.EDIT_PASSWORD || "";
-const adminPassword = process.env.ADMIN_PASSWORD || "";
+const ownerUsername = String(process.env.PG_API_TEST_OWNER_USERNAME || "").trim();
+const ownerPassword = process.env.PG_API_TEST_OWNER_PASSWORD || "";
 const checks: string[] = [];
-const created: { modelId?: number; cartridgeId?: number; printerId?: number } = {};
+const created: { modelId?: number; cartridgeId?: number; printerId?: number; userId?: string } = {};
 let compatibilityCreated = false;
 let editorCookie = "";
 let ownerCookie = "";
+let ownerDisplayName = "";
 const stamp = Date.now().toString(36);
+const editorUsername = `ngpk_test_${stamp}`;
+const editorPassword = `NGPK-Test-${stamp}-Password`;
+const editorDisplayName = `NGPK Test Editor ${stamp}`;
 const modelName = `NGPK_TEST_${stamp}`;
 const cartridgeName = `NGPK_TEST_CARTRIDGE_${stamp}`;
 const inventory = `NGPK-TEST-${stamp}`;
@@ -40,34 +44,51 @@ async function check(name: string, fn: () => Promise<void>) {
   checks.push(name);
   console.log(`PASS ${name}`);
 }
-async function authenticate(path: string, password: string, displayName: string) {
-  const { response, body } = await request(path, {
-    method: "POST", body: JSON.stringify({ password, displayName }),
+async function authenticate(username: string, password: string, expectedRole: "editor" | "owner") {
+  const { response, body } = await request("/auth/login", {
+    method: "POST", body: JSON.stringify({ username, password }),
   });
-  assert(response.ok && body.ok, `Авторизация ${path} не прошла: HTTP ${response.status} ${JSON.stringify(body)}`);
+  assert(response.ok && body.ok && body.user?.role === expectedRole,
+    `Авторизация ${username} не прошла: HTTP ${response.status} ${JSON.stringify(body)}`);
   const setCookie = response.headers.get("set-cookie") || "";
   const match = setCookie.match(/ngpk_session=([^;]+)/);
-  assert(match, `Сервер не выдал cookie ngpk_session после ${path}`);
-  return `ngpk_session=${match[1]}`;
+  assert(match, `Сервер не выдал cookie ngpk_session после входа ${username}`);
+  return { cookie: `ngpk_session=${match[1]}`, user: body.user };
 }
 
 try {
-  assert(editPassword && adminPassword,
-    "Для полного теста задайте EDIT_PASSWORD и ADMIN_PASSWORD в .env. Значения паролей не выводятся.");
+  assert(ownerUsername && ownerPassword,
+    "Для интеграционного теста задайте PG_API_TEST_OWNER_USERNAME и PG_API_TEST_OWNER_PASSWORD в .env. Значения паролей не выводятся.");
   await check("health / Neon", async () => {
     const { response, body } = await request("/health");
     assert(response.ok && body.ok && body.database === "neondb",
       `Ожидалась база neondb: HTTP ${response.status} ${JSON.stringify(body)}`);
   });
-  await check("login requires a display name", async () => {
-    await expectStatus("/rooms/verify-edit-password", "POST", {
-      password: editPassword,
-    }, 400);
+  await check("wrong personal password is rejected", async () => {
+    await expectStatus("/auth/login", "POST", {
+      username: ownerUsername,
+      password: "definitely-wrong-password",
+    }, 401);
   });
 
-  await check("editor and owner authentication", async () => {
-    editorCookie = await authenticate("/rooms/verify-edit-password", editPassword, "NGPK Test Editor");
-    ownerCookie = await authenticate("/printers/verify-management-password", adminPassword, "NGPK Test Owner");
+  await check("owner login and temporary editor account", async () => {
+    const owner = await authenticate(ownerUsername, ownerPassword, "owner");
+    ownerCookie = owner.cookie;
+    ownerDisplayName = String(owner.user.displayName || "");
+    const createdEditor = await request("/admin/users", {
+      method: "POST",
+      body: JSON.stringify({
+        username: editorUsername,
+        displayName: editorDisplayName,
+        password: editorPassword,
+        role: "editor",
+      }),
+    }, ownerCookie);
+    assert(createdEditor.response.ok && createdEditor.body.user?.id,
+      `Создание временного редактора: HTTP ${createdEditor.response.status} ${JSON.stringify(createdEditor.body)}`);
+    created.userId = String(createdEditor.body.user.id);
+    const editor = await authenticate(editorUsername, editorPassword, "editor");
+    editorCookie = editor.cookie;
   });
   await check("editor cannot perform owner-only printer management", async () => {
     await expectStatus("/printers/999999999", "PUT", {
@@ -83,7 +104,7 @@ try {
     const { response, body } = await request("/admin/activity?limit=20", {}, ownerCookie);
     assert(response.ok && Array.isArray(body.items),
       `Журнал недоступен владельцу: HTTP ${response.status} ${JSON.stringify(body)}`);
-    assert(body.items.some((item: any) => item.actor_name === "NGPK Test Owner" && item.action === "login"),
+    assert(body.items.some((item: any) => item.actor_username === ownerUsername && item.action === "login"),
       "В журнале отсутствует событие входа владельца.");
   });
 
@@ -125,7 +146,7 @@ try {
     assert(updated.response.ok, `Обновление модели: HTTP ${updated.response.status} ${JSON.stringify(updated.body)}`);
     const log = await request("/admin/activity?limit=50", {}, ownerCookie);
     assert(log.response.ok && log.body.items.some((item: any) =>
-      item.actor_name === "NGPK Test Editor" && item.entity_type === "model" && item.action === "create"),
+      item.actor_username === editorUsername && item.entity_type === "model" && item.action === "create"),
       "В журнале не найдено создание тестовой модели от имени редактора.");
   });
 
@@ -202,7 +223,7 @@ try {
     assert(moved.response.ok, `Перемещение принтера: HTTP ${moved.response.status} ${JSON.stringify(moved.body)}`);
     const moveLog = await request("/admin/activity?limit=100", {}, ownerCookie);
     const moveEvent = moveLog.body.items?.find((item: any) =>
-      item.actor_name === "NGPK Test Editor" &&
+      item.actor_username === editorUsername &&
       item.entity_type === "printer" &&
       item.action === "move" &&
       String(item.entity_id) === String(created.printerId),
@@ -236,6 +257,10 @@ try {
       await expectStatus(`/models/${created.modelId}`, "DELETE", undefined, 200, editorCookie);
       created.modelId = undefined;
     }
+    if (created.userId) {
+      await expectStatus(`/admin/users/${created.userId}`, "PATCH", { isActive: false }, 200, ownerCookie);
+      created.userId = undefined;
+    }
   });
 
   console.log(`\n${checks.length} passed, 0 errors. Проверены авторизация, роли, CRUD моделей/картриджей/принтеров, совместимость, история и очистка тестовых записей.`);
@@ -251,6 +276,8 @@ try {
       await request(`/catalog/cartridges/${created.cartridgeId}`, { method: "DELETE" }, editorCookie);
     if (created.modelId && editorCookie)
       await request(`/models/${created.modelId}`, { method: "DELETE" }, editorCookie);
+    if (created.userId && ownerCookie)
+      await request(`/admin/users/${created.userId}`, { method: "PATCH", body: JSON.stringify({ isActive: false }) }, ownerCookie);
   } catch (cleanupError) {
     console.error("CLEANUP WARNING", cleanupError);
   }
