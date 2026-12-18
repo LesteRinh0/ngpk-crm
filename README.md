@@ -61,17 +61,18 @@ The API issues signed, HttpOnly session cookies after password verification. Edi
 
 ## Vercel deployment
 
-The Vercel entrypoint is the root `index.ts`, which exports the Express PostgreSQL API as a Vercel Function. The frontend is built with Vite and copied into `public/` for Vercel's CDN.
+This repository uses **Vite** for the static frontend and a Vercel Node.js Function for the Express API. The catch-all function in `api/[...path].ts` forwards `/api/*` requests to the existing PostgreSQL Express app in `server/pg-index.ts`.
 
 In Vercel Project Settings:
-- Framework Preset: **Express** (or **Other** if Express is not offered in the selector).
-- Build Command: `npm run build:vercel`.
-- Output Directory: leave empty.
+- Framework Preset: **Vite**.
+- Build Command: `npm run build`.
+- Output Directory: `dist`.
+- Install Command: `npm ci`.
 - Root Directory: leave empty.
 
-Required Environment Variables for Production (and Preview, if you use it): `DATABASE_URL`, `EDIT_PASSWORD`, and `ADMIN_PASSWORD`. `MAP_PASSWORD` is optional and defaults to `ADMIN_PASSWORD`. `SESSION_SECRET` is strongly recommended as an independent random signing key; if omitted, the API derives one from the two passwords. Vercel supplies `VERCEL=1`; do not set `PG_API_PORT` or `PORT`.
+Set these Environment Variables for Production (and Preview, if used): `DATABASE_URL`, `EDIT_PASSWORD`, and `ADMIN_PASSWORD`. `MAP_PASSWORD` is optional and defaults to `ADMIN_PASSWORD`. `SESSION_SECRET` is strongly recommended as an independent random signing key; if omitted, the API derives one from the two passwords.
 
-The Vercel Function and static frontend share one origin, so the existing browser requests to `/api/*` remain same-origin. For local development, continue using `npm run dev`.
+The static frontend and API Functions share the same origin. The existing browser requests to `/api/*` therefore remain same-origin. For local development, continue using `npm run dev`.
 
 ## Data and secrets
 
