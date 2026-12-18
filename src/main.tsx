@@ -71,7 +71,7 @@ function readSavedDisplayName(): string {
 }
 
 function normalizeDisplayName(value: string): string {
-  return value.replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, 48);
+  return value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 48);
 }
 
 function ActivityNameField({
