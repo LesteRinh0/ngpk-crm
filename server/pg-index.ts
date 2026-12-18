@@ -3,6 +3,7 @@ import express from "express";
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { pool } from "./database.ts";
 import { searchExternalCatalog } from "./catalogSources.ts";
+import { createActivityAuditMiddleware, ensureActivityTable, writeActivity } from "./activity.ts";
 import { floorPlans } from "../src/floorPlans.ts";
 import { corpus1FloorPlans } from "../src/corpus1Plans.ts";
 import { upmFloorPlans } from "../src/upmPlans.ts";
@@ -116,6 +117,34 @@ function writeAccess(req: express.Request, res: express.Response, next: express.
   next();
 }
 app.use(writeAccess);
+app.use(createActivityAuditMiddleware(pool, (req) => readSession(req)));
+
+app.get("/api/admin/activity", async (req, res) => {
+  const session = readSession(req);
+  if (!session || session.role !== "owner") {
+    return res.status(403).json({ error: "Журнал доступен только владельцу." });
+  }
+  try {
+    await ensureActivityTable(pool);
+    const limit = Math.max(1, Math.min(200, Number(req.query.limit) || 100));
+    const offset = Math.max(0, Number(req.query.offset) || 0);
+    const [items, count] = await Promise.all([
+      pool.query(
+        `SELECT id, actor_name, actor_role, action, entity_type, entity_id, summary,
+                before_data, after_data, request_data, request_method, request_path, created_at
+           FROM activity_log
+          ORDER BY created_at DESC, id DESC
+          LIMIT $1 OFFSET $2`,
+        [limit, offset],
+      ),
+      pool.query("SELECT COUNT(*)::int AS total FROM activity_log"),
+    ]);
+    res.json({ items: items.rows, total: Number(count.rows[0]?.total || 0), limit, offset });
+  } catch (error) {
+    console.error("Activity read failed:", error);
+    res.status(500).json({ error: "Не удалось загрузить журнал действий." });
+  }
+});
 
 // Restore room names and visible numbers from the version-controlled floor plans.
 // The operation is owner-only, transactional, and creates a full rooms snapshot first.
@@ -956,30 +985,46 @@ app.put("/api/cartridges/:id", async (req, res) => {
 // -----------------------------------------------------------------------------
 // Printer lifecycle, history, external catalog and bulk import API.
 // -----------------------------------------------------------------------------
-app.post("/api/rooms/verify-edit-password", (req, res) => {
-  if (!passwordMatches(req.body?.password, editPassword))
+async function authenticateSharedPassword(
+  req: express.Request,
+  res: express.Response,
+  role: UserRole,
+  expectedPassword: string,
+) {
+  if (!passwordMatches(req.body?.password, expectedPassword))
     return res.status(401).json({ error: "Неверный пароль." });
-  issueSession(res, "editor");
-  res.json({ ok: true, role: "editor" });
-});
-app.post("/api/printers/verify-add-password", (req, res) => {
-  if (!passwordMatches(req.body?.password, editPassword))
-    return res.status(401).json({ error: "Неверный пароль." });
-  issueSession(res, "editor");
-  res.json({ ok: true, role: "editor" });
-});
-app.post("/api/printers/verify-management-password", (req, res) => {
-  if (!passwordMatches(req.body?.password, adminPassword))
-    return res.status(401).json({ error: "Неверный пароль." });
-  issueSession(res, "owner");
-  res.json({ ok: true, role: "owner" });
-});
-app.post("/api/map/verify-password", (req, res) => {
-  if (!passwordMatches(req.body?.password, mapPassword))
-    return res.status(401).json({ error: "Неверный пароль." });
-  issueSession(res, "owner");
-  res.json({ ok: true, role: "owner" });
-});
+
+  const displayName = normalizeDisplayName(req.body?.displayName);
+  if (!displayName)
+    return res.status(400).json({ error: "Укажите имя, под которым вас показывать в журнале." });
+
+  try {
+    await ensureActivityTable(pool);
+    const session = issueSession(res, role, displayName);
+    await writeActivity(pool, {
+      session,
+      action: "login",
+      entityType: "session",
+      summary: "Вошёл в НГПК CRM",
+      requestData: {},
+      requestMethod: "POST",
+      requestPath: req.path,
+    });
+    return res.json({ ok: true, role, displayName });
+  } catch (error) {
+    console.error("Authentication activity log failed:", error);
+    return res.status(503).json({ error: "Не удалось записать вход в журнал. Повторите попытку." });
+  }
+}
+
+app.post("/api/rooms/verify-edit-password", async (req, res) =>
+  authenticateSharedPassword(req, res, "editor", editPassword));
+app.post("/api/printers/verify-add-password", async (req, res) =>
+  authenticateSharedPassword(req, res, "editor", editPassword));
+app.post("/api/printers/verify-management-password", async (req, res) =>
+  authenticateSharedPassword(req, res, "owner", adminPassword));
+app.post("/api/map/verify-password", async (req, res) =>
+  authenticateSharedPassword(req, res, "owner", mapPassword));
 
 app.post("/api/printers", async (req, res) => {
   try {
