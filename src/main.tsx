@@ -2257,7 +2257,7 @@ function App() {
               </button>
             </div>
             <p className="password-explainer">
-              Введите ADMIN_PASSWORD, чтобы изменить номер или название этого помещения.
+              Введите пароль администратора, чтобы изменить номер или название помещения.
               После проверки откроется форма редактирования.
             </p>
             <PasswordField
@@ -2355,7 +2355,7 @@ function App() {
               </button>
             </div>
             <p className="password-explainer">
-              ADMIN_PASSWORD разрешает добавление оборудования. После проверки откроется
+              Подтвердите доступ администратора, чтобы добавить оборудование. Откроется
               карточка принтера, а выбранное помещение сохранится автоматически.
             </p>
             <PasswordField
@@ -2452,14 +2452,14 @@ function App() {
               </button>
             </div>
             <p className="password-explainer">
-              После проверки ADMIN_PASSWORD откроется список принтеров и инструменты
+              После подтверждения пароля откроются список принтеров и инструменты
               управления оборудованием. Доступ сохранится до закрытия браузера.
             </p>
             <PasswordField
               label="Пароль администратора"
               value={printersTabPassword}
               onChange={setPrintersTabPassword}
-              placeholder="Введите ADMIN_PASSWORD"
+              placeholder="Введите пароль"
             />
             {printersTabPasswordError && (
               <p className="form-error" role="alert">
