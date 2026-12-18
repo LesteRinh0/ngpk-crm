@@ -79,3 +79,19 @@ Vercel serves the static frontend from `public/` and sends API requests to the E
 - `.env`, `.env.*` (except the committed template `.env.example`), local SQLite databases, database backups, and generated exports are excluded by `.gitignore`.
 - Never add credentials, database connection strings, user data exports, or database backups to commits.
 - Removing a file from the current branch does not erase it from older Git commits. Historical database files must be removed separately from Git history if permanent removal is required.
+
+## Restore room names and display numbers
+
+The source names and display labels are kept in the static floor plans under `src/`. To inspect differences between those source labels and Neon without changing any data, run:
+
+```powershell
+npm run restore:room-labels
+```
+
+Only after checking the preview, restore room names and display numbers with:
+
+```powershell
+npm run restore:room-labels -- --apply
+```
+
+The script backs up the `rooms` table into a timestamped `rooms_labels_backup_*` table, then updates only `rooms.name` and `rooms.display_number` for rooms matched by their stable `map_key`. Printer records, room placement permissions, printer locations, and history are not changed. The script aborts if a plan key is missing from Neon.
