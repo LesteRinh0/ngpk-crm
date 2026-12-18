@@ -2158,7 +2158,9 @@ function App() {
               setRoomEditPasswordError("");
               setPasswordBusy(true);
               try {
-                await loginWithName("/rooms/verify-edit-password", roomEditPassword);
+                await api("/map/verify-password", "POST", { password: roomEditPassword });
+                setPrintersAccessGranted(true);
+                setEditMode(true);
                 setRoomEditPasswordOpen(false);
                 setRoomEditPassword("");
                 setEditing(pendingRoomEdit);
@@ -2195,12 +2197,11 @@ function App() {
               </button>
             </div>
             <p className="password-explainer">
-              Введите пароль, чтобы изменить номер или название этого помещения.
+              Введите ADMIN_PASSWORD, чтобы изменить номер или название этого помещения.
               После проверки откроется форма редактирования.
             </p>
-            <ActivityNameField value={actorName} onChange={setActorName} />
             <PasswordField
-              label="Пароль"
+              label="Пароль администратора"
               value={roomEditPassword}
               onChange={setRoomEditPassword}
             />
