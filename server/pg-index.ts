@@ -302,13 +302,27 @@ app.get("/api/auth/staff-status", (req, res) => {
   if (!session) return res.json({ authenticated: false });
   res.json({ authenticated: true, user: { displayName: session.displayName, expiresAt: session.exp } });
 });
-app.post("/api/auth/staff-login", (req, res) => {
+app.post("/api/auth/staff-login", async (req, res) => {
   const displayName = normalizeDisplayName(req.body?.displayName);
   if (!displayName) return res.status(400).json({ error: "Укажите ФИО сотрудника." });
   if (!passwordMatches(req.body?.password, legacyEditPassword)) {
     return res.status(401).json({ error: "Неверный общий пароль сотрудников." });
   }
   const session = issueStaffSession(res, displayName);
+  try {
+    await writeActivity(pool, {
+      session: { role: "editor", displayName, sessionId: session.sessionId },
+      action: "login",
+      entityType: "session",
+      summary: "Вошёл в НГПК CRM",
+      requestMethod: "POST",
+      requestPath: req.path,
+    });
+  } catch (error) {
+    console.error("Staff login activity log failed:", error);
+    clearStaffSession(res);
+    return res.status(503).json({ error: "Не удалось записать вход в журнал. Повторите попытку." });
+  }
   res.json({ ok: true, user: { displayName, expiresAt: session.exp } });
 });
 app.get("/api/auth/status", async (_req, res) => {
