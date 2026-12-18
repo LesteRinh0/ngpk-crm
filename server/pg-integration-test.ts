@@ -40,9 +40,9 @@ async function check(name: string, fn: () => Promise<void>) {
   checks.push(name);
   console.log(`PASS ${name}`);
 }
-async function authenticate(path: string, password: string) {
+async function authenticate(path: string, password: string, displayName: string) {
   const { response, body } = await request(path, {
-    method: "POST", body: JSON.stringify({ password }),
+    method: "POST", body: JSON.stringify({ password, displayName }),
   });
   assert(response.ok && body.ok, `Авторизация ${path} не прошла: HTTP ${response.status} ${JSON.stringify(body)}`);
   const setCookie = response.headers.get("set-cookie") || "";
@@ -60,13 +60,25 @@ try {
       `Ожидалась база neondb: HTTP ${response.status} ${JSON.stringify(body)}`);
   });
   await check("editor and owner authentication", async () => {
-    editorCookie = await authenticate("/rooms/verify-edit-password", editPassword);
-    ownerCookie = await authenticate("/printers/verify-management-password", adminPassword);
+    editorCookie = await authenticate("/rooms/verify-edit-password", editPassword, "NGPK Test Editor");
+    ownerCookie = await authenticate("/printers/verify-management-password", adminPassword, "NGPK Test Owner");
   });
   await check("editor cannot perform owner-only printer management", async () => {
     await expectStatus("/printers/999999999", "PUT", {
       inventory: "NGPK-AUTH-CHECK", modelId: 1, status: "Работает",
     }, 403, editorCookie);
+  });
+
+  await check("editor cannot read owner activity journal", async () => {
+    await expectStatus("/admin/activity?limit=10", "GET", undefined, 403, editorCookie);
+  });
+
+  await check("owner can read activity journal", async () => {
+    const { response, body } = await request("/admin/activity?limit=20", {}, ownerCookie);
+    assert(response.ok && Array.isArray(body.items),
+      `Журнал недоступен владельцу: HTTP ${response.status} ${JSON.stringify(body)}`);
+    assert(body.items.some((item: any) => item.actor_name === "NGPK Test Owner" && item.action === "login"),
+      "В журнале отсутствует событие входа владельца.");
   });
 
   await check("editor cannot restore room names and numbers", async () => {
@@ -105,6 +117,10 @@ try {
       }),
     }, editorCookie);
     assert(updated.response.ok, `Обновление модели: HTTP ${updated.response.status} ${JSON.stringify(updated.body)}`);
+    const log = await request("/admin/activity?limit=50", {}, ownerCookie);
+    assert(log.response.ok && log.body.items.some((item: any) =>
+      item.actor_name === "NGPK Test Editor" && item.entity_type === "model" && item.action === "create"),
+      "В журнале не найдено создание тестовой модели от имени редактора.");
   });
 
   await check("cartridge create and update", async () => {
