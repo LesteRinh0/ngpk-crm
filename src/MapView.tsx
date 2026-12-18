@@ -274,6 +274,23 @@ export function MapView({
     setOffset((o) => ({ x: mx - (mx - o.x) * k, y: my - (my - o.y) * k }));
     setZoom(next);
   };
+  const changeBuilding = (value: string) => {
+    const nextBuilding = Number(value) as BuildingId;
+    const sections = getSectionsForBuilding(nextBuilding);
+    const nextSection =
+      sections.find((section) => section.id === part) ?? sections[0];
+    const nextPart = nextSection?.id ?? "main";
+    const nextFloor = nextSection?.availableFloors.includes(floor)
+      ? floor
+      : nextSection?.availableFloors[0] ?? 1;
+
+    setBuilding(nextBuilding);
+    setPart(nextPart);
+    setFloor(nextFloor);
+    setRoom(null);
+    setPrinter(null);
+  };
+
   const printerRoomMarker = (
     entry: (typeof entries)[number],
     devices: Item[],
@@ -889,32 +906,6 @@ export function MapView({
             </span>
             <ChevronDown size={18} />
           </button>
-          <label className="mobile-building-picker" aria-label="Выбрать корпус">
-            <span>Корпус</span>
-            <select
-              value={building}
-              onChange={(e) => {
-                const nextBuilding = Number(e.target.value);
-                const firstFloor =
-                  getAvailableFloors(
-                    nextBuilding as BuildingId,
-                    "main" as SectionId,
-                  )[0] ?? 1;
-                setBuilding(nextBuilding);
-                setPart("main");
-                setFloor(firstFloor);
-                setRoom(null);
-                setPrinter(null);
-                setMobileRoomsOpen(true);
-              }}
-            >
-              {data.buildings.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </label>
           <label className="mobile-floor-picker" aria-label="Выбрать этаж">
             <span>Этаж</span>
             <select
@@ -932,6 +923,26 @@ export function MapView({
               ))}
             </select>
           </label>
+        </div>
+        <div className="map-side-building-picker">
+          <label className="eyebrow" htmlFor="map-building-select">
+            КОРПУС
+          </label>
+          <div className="map-side-building-control">
+            <select
+              id="map-building-select"
+              aria-label="Выбрать корпус"
+              value={building}
+              onChange={(e) => changeBuilding(e.target.value)}
+            >
+              {data.buildings.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={15} />
+          </div>
         </div>
         <div className="map-side-head">
           <div className="eyebrow map-section-eyebrow">ЧАСТЬ ЗДАНИЯ</div>
@@ -1265,33 +1276,6 @@ export function MapView({
             </div>
             <div className="mobile-map-nav" aria-label="Навигация по зданию">
               <label>
-                <span>Корпус</span>
-                <select
-                  aria-label="Выбрать корпус"
-                  value={building}
-                  onChange={(e) => {
-                    const nextBuilding = Number(e.target.value);
-                    const nextSections = getSectionsForBuilding(
-                      nextBuilding as BuildingId,
-                    );
-                    const nextPart = nextSections[0]?.id || "main";
-                    const nextFloor =
-                      nextSections[0]?.availableFloors?.[0] ?? 1;
-                    setBuilding(nextBuilding);
-                    setPart(nextPart);
-                    setFloor(nextFloor);
-                    setRoom(null);
-                    setPrinter(null);
-                  }}
-                >
-                  {data.buildings.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
                 <span>Часть здания</span>
                 <select
                   aria-label="Выбрать часть здания"
@@ -1336,27 +1320,6 @@ export function MapView({
               </label>
             </div>
             <h1>
-              <span className="map-building-select-wrap">
-                <select
-                  className="map-building-select"
-                  aria-label="Выбрать корпус"
-                  value={building}
-                  onChange={(e) => {
-                    setBuilding(Number(e.target.value));
-                    setPart("main");
-                    setFloor(1);
-                    setRoom(null);
-                    setPrinter(null);
-                  }}
-                >
-                  {data.buildings.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown size={15} />
-              </span>
               <span className="mobile-stage-floor-select">
                 <select
                   aria-label="Выбрать этаж"

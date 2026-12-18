@@ -10650,3 +10650,76 @@ button.active:not(.status-dot),
     box-sizing: border-box;
   }
 }
+
+
+/* Building selector is shared with the left-side building/section navigation. */
+.map-side-building-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 17px 16px 13px;
+  border-bottom: 1px solid #dbe1e7;
+}
+.map-side-building-picker > .eyebrow {
+  display: block;
+  margin: 0;
+  color: #758191 !important;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+}
+.map-side-building-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.map-side-building-control select {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 39px;
+  padding: 0 34px 0 12px;
+  border: 1px solid #cfd7df;
+  border-radius: 9px;
+  background: #f8fafb;
+  color: #263545;
+  font: 700 14px/1.2 Inter, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+.map-side-building-control > svg {
+  position: absolute;
+  right: 10px;
+  color: #748191;
+  pointer-events: none;
+}
+.map-side-building-control select:focus-visible {
+  outline: 2px solid #9aafc1;
+  outline-offset: 2px;
+}
+
+/* Phone layout: keep the moved building selector visible above the collapsed room sheet. */
+@media (max-width: 760px) {
+  .map-side-building-picker {
+    display: flex !important;
+    padding: 8px 13px 9px;
+    gap: 5px;
+    background: #fff;
+    border-bottom: 1px solid #e0e6ec;
+  }
+  .map-side-building-picker > .eyebrow {
+    font-size: 9px;
+  }
+  .map-side-building-control select {
+    height: 34px;
+    font-size: 12px;
+  }
+  .mobile-rooms-closed .map-side {
+    max-height: 112px !important;
+  }
+  .mobile-rooms-closed .map-side > :not(.mobile-rooms-header):not(.map-side-building-picker):not(.room-info) {
+    display: none !important;
+  }
+  .mobile-map-nav {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) !important;
+  }
+}
