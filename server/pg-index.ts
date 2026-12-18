@@ -70,7 +70,7 @@ function writeAccess(req: express.Request, res: express.Response, next: express.
   if (!session) return res.status(401).json({ error: "Требуется подтверждение доступа. Введите пароль редактирования." });
   const ownerOnly =
     (req.method === "POST" && path === "/api/admin/restore-room-labels") ||
-    (/^\\/api\\/printers\\/\\d+$/.test(path) && req.method !== "POST");
+    (path.startsWith("/api/printers/") && req.method !== "POST" && /^[0-9]+$/.test(path.slice("/api/printers/".length)));
   if (ownerOnly && session.role !== "owner")
     return res.status(403).json({ error: "Для этой операции нужен пароль администратора." });
   next();
