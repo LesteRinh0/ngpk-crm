@@ -1091,8 +1091,8 @@ function App() {
                       entry.actor_name, entry.actor_role, activityActionLabel(entry.action),
                       entry.entity_type, entry.entity_id, entry.summary,
                     ]);
-                    const csv = [headers, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(";")).join("\\r\\n");
-                    const url = URL.createObjectURL(new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+                    const csv = [headers, ...rows].map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+                    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
                     const link = document.createElement("a");
                     link.href = url; link.download = "ngpk-audit-log.csv"; link.click();
                     URL.revokeObjectURL(url);
