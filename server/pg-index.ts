@@ -42,14 +42,28 @@ function passwordMatches(input: unknown, expected: string): boolean {
   const b = createHash("sha256").update(expected).digest();
   return timingSafeEqual(a, b);
 }
-function signSession(role: "editor" | "owner"): string {
-  const payload = Buffer.from(JSON.stringify({
-    role, exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
-  })).toString("base64url");
+type UserRole = "editor" | "owner";
+type UserSession = {
+  role: UserRole;
+  exp: number;
+  displayName: string;
+  sessionId: string;
+};
+
+function normalizeDisplayName(value: unknown): string {
+  return String(value ?? "")
+    .replace(/[\\u0000-\\u001f\\u007f]/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim()
+    .slice(0, 48);
+}
+
+function signSession(session: UserSession): string {
+  const payload = Buffer.from(JSON.stringify(session)).toString("base64url");
   const sig = createHmac("sha256", sessionSecret).update(payload).digest("base64url");
   return `${payload}.${sig}`;
 }
-function readSession(req: express.Request): { role: "editor" | "owner"; exp: number } | null {
+function readSession(req: express.Request): UserSession | null {
   const cookie = String(req.headers.cookie || "").split(";").map(x => x.trim())
     .find(x => x.startsWith(`${SESSION_COOKIE}=`));
   if (!cookie) return null;
@@ -63,13 +77,25 @@ function readSession(req: express.Request): { role: "editor" | "owner"; exp: num
   try {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
     if (!["editor", "owner"].includes(data.role) || data.exp < Math.floor(Date.now() / 1000)) return null;
-    return data;
+    return {
+      role: data.role,
+      exp: Number(data.exp),
+      displayName: normalizeDisplayName(data.displayName),
+      sessionId: String(data.sessionId || "legacy"),
+    };
   } catch { return null; }
 }
-function issueSession(res: express.Response, role: "editor" | "owner") {
+function issueSession(res: express.Response, role: UserRole, displayName: string): UserSession {
+  const session: UserSession = {
+    role,
+    displayName,
+    sessionId: randomUUID(),
+    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
+  };
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   res.setHeader("Set-Cookie",
-    `${SESSION_COOKIE}=${encodeURIComponent(signSession(role))}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL_SECONDS}${secure}`);
+    `${SESSION_COOKIE}=${encodeURIComponent(signSession(session))}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL_SECONDS}${secure}`);
+  return session;
 }
 function writeAccess(req: express.Request, res: express.Response, next: express.NextFunction) {
   const path = req.path;
