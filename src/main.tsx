@@ -164,9 +164,9 @@ function App() {
   const [initialMapLocation] = useState(readSavedMapLocation);
   const [data, setData] = useState<Data | null>(null),
     [section, setSection] = useState("map"),
-    [building, setBuilding] = useState(initialMapLocation.building),
-    [part, setPart] = useState(initialMapLocation.part),
-    [floor, setFloor] = useState(initialMapLocation.floor),
+    [building, setBuilding] = useState<number>(initialMapLocation.building),
+    [part, setPart] = useState<string>(initialMapLocation.part),
+    [floor, setFloor] = useState<number>(initialMapLocation.floor),
     [room, setRoom] = useState<Item | null>(null),
     [printer, setPrinter] = useState<Item | null>(null),
     [selectedPrinterId, setSelectedPrinterId] = useState<number | null>(null),
