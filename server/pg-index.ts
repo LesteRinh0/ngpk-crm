@@ -578,7 +578,7 @@ app.get("/api/admin/activity", async (req, res) => {
         `SELECT
            COUNT(*)::int AS total,
            COUNT(*) FILTER (WHERE action = 'login')::int AS logins,
-           COUNT(*) FILTER (WHERE action IN ('create','update','move','delete','restore','import'))::int AS changes,
+           COUNT(*) FILTER (WHERE action IN ('create','update','move','restore','import'))::int AS changes,
            COUNT(*) FILTER (WHERE action = 'delete')::int AS deletions,
            COUNT(DISTINCT actor_name)::int AS people
          FROM activity_log ${clause}`,
