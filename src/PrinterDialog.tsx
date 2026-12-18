@@ -1,12 +1,5 @@
 import React, { useMemo, useState } from "react";
-import {
-  Check,
-  ChevronDown,
-  MapPin,
-  Plus,
-  Printer,
-  X,
-} from "lucide-react";
+import { Check, ChevronDown, MapPin, Plus, Printer, X } from "lucide-react";
 import { floorPlanRegistry, getBuildingSection } from "./plans/registry";
 import type { BuildingId, SectionId } from "./plans/types";
 type Item = { id: number; [key: string]: any };
@@ -45,13 +38,27 @@ export function PrinterDialog({
   onRefresh,
   onSaved,
 }: Props) {
-  const initialModel = data.models.find((m) => Number(m.id) === Number(editing?.model_id));
-  const initialRoom = data.rooms.find((r) => Number(r.id) === Number(editing?.room_id ?? defaultRoom?.id));
+  const initialModel = data.models.find(
+    (m) => Number(m.id) === Number(editing?.model_id),
+  );
+  const initialRoom = data.rooms.find(
+    (r) => Number(r.id) === Number(editing?.room_id ?? defaultRoom?.id),
+  );
   const [modelId, setModelId] = useState(String(editing?.model_id || ""));
-  const [modelBrand, setModelBrand] = useState(String(initialModel?.brand || ""));
-  const [roomBuilding, setRoomBuilding] = useState(String(initialRoom?.building_id || ""));
-  const [roomSection, setRoomSection] = useState(String(initialRoom?.section_id || ""));
-  const [roomFloor, setRoomFloor] = useState(String(Number(initialRoom?.floor_number) > 0 ? initialRoom?.floor_number : ""));
+  const [modelBrand, setModelBrand] = useState(
+    String(initialModel?.brand || ""),
+  );
+  const [roomBuilding, setRoomBuilding] = useState(
+    String(initialRoom?.building_id || ""),
+  );
+  const [roomSection, setRoomSection] = useState(
+    String(initialRoom?.section_id || ""),
+  );
+  const [roomFloor, setRoomFloor] = useState(
+    String(
+      Number(initialRoom?.floor_number) > 0 ? initialRoom?.floor_number : "",
+    ),
+  );
   const [roomId, setRoomId] = useState(
     String(editing?.room_id ?? defaultRoom?.id ?? ""),
   );
@@ -71,8 +78,8 @@ export function PrinterDialog({
           ? "workshops"
           : "main";
     return (
-      getBuildingSection(buildingId as BuildingId, sectionId as SectionId)?.name ||
-      "Основная часть"
+      getBuildingSection(buildingId as BuildingId, sectionId as SectionId)
+        ?.name || "Основная часть"
     );
   };
   const displayRoomNumber = (value: unknown) =>
@@ -88,7 +95,11 @@ export function PrinterDialog({
   const roomOptions = useMemo(
     () =>
       data.rooms
-        .filter((r) => Number(r.printer_placement_allowed) !== 0 && Number(r.floor_number) > 0)
+        .filter(
+          (r) =>
+            Number(r.printer_placement_allowed) !== 0 &&
+            Number(r.floor_number) > 0,
+        )
         .map((r) => {
           const planEntry = floorPlanRegistry.find((entry) =>
             entry.plan?.rooms.some((room) => room.key === r.map_key),
@@ -97,21 +108,21 @@ export function PrinterDialog({
             (room) => room.key === r.map_key,
           );
           const sectionName = planEntry
-            ? getBuildingSection(
-                planEntry.buildingId,
-                planEntry.sectionId,
-              )?.name || sectionLabel(r.building_id, r.section_id || "main")
+            ? getBuildingSection(planEntry.buildingId, planEntry.sectionId)
+                ?.name || sectionLabel(r.building_id, r.section_id || "main")
             : sectionLabel(r.building_id, r.section_id || "main");
           return {
             room: r,
             buildingId: String(r.building_id),
-            sectionId: String(r.section_id || (Number(r.building_id) === 2 ? "main-2" : "main")),
+            sectionId: String(
+              r.section_id || (Number(r.building_id) === 2 ? "main-2" : "main"),
+            ),
             floorNumber: String(r.floor_number),
             sectionName,
             label:
               `Корпус ${r.building_id} · ${sectionName} · ${r.floor_number} этаж · помещение ` +
               `${getPlanRoomNumber(planRoom, r.number)}` +
-              ((r.name || planRoom?.name)
+              (r.name || planRoom?.name
                 ? ` — ${r.name || planRoom?.name}`
                 : ""),
           };
@@ -135,22 +146,58 @@ export function PrinterDialog({
   const mapLocation = defaultRoom
     ? roomOptions.find((o) => o.room.id === defaultRoom.id)?.label
     : null;
-  const standardBrands = ["Brother", "Canon", "HP", "Kyocera", "Pantum", "Epson", "Lexmark", "Samsung"];
-  const modelBrands = Array.from(new Set([
-    ...standardBrands,
-    ...data.models.map((m) => String(m.brand || "").trim()).filter(Boolean),
-  ])).sort((a, b) => a.localeCompare(b, "ru", { sensitivity: "base" }));
+  const standardBrands = [
+    "Brother",
+    "Canon",
+    "HP",
+    "Kyocera",
+    "Pantum",
+    "Epson",
+    "Lexmark",
+    "Samsung",
+  ];
+  const modelBrands = Array.from(
+    new Set([
+      ...standardBrands,
+      ...data.models.map((m) => String(m.brand || "").trim()).filter(Boolean),
+    ]),
+  ).sort((a, b) => a.localeCompare(b, "ru", { sensitivity: "base" }));
   // После выбора производителя показываем только его модели в выпадающем списке.
   // Отдельное текстовое поле поиска не требуется: список уже сужен брендом.
   const visibleModels = data.models
     .filter((m) => modelBrand && String(m.brand || "") === modelBrand)
-    .sort((a, b) => String(a.model || "").localeCompare(String(b.model || ""), "ru", {
-      sensitivity: "base",
-    }));
-  const roomBuildings = Array.from(new Set(roomOptions.map((o) => o.buildingId))).sort();
-  const roomSections = Array.from(new Map(roomOptions.filter((o) => !roomBuilding || o.buildingId === roomBuilding).map((o) => [o.sectionId, o.sectionName])).entries());
-  const roomFloors = Array.from(new Set(roomOptions.filter((o) => (!roomBuilding || o.buildingId === roomBuilding) && (!roomSection || o.sectionId === roomSection)).map((o) => o.floorNumber))).sort((a, b) => Number(a) - Number(b));
-  const selectableRooms = roomOptions.filter((o) => (!roomBuilding || o.buildingId === roomBuilding) && (!roomSection || o.sectionId === roomSection) && (!roomFloor || o.floorNumber === roomFloor));
+    .sort((a, b) =>
+      String(a.model || "").localeCompare(String(b.model || ""), "ru", {
+        sensitivity: "base",
+      }),
+    );
+  const roomBuildings = Array.from(
+    new Set(roomOptions.map((o) => o.buildingId)),
+  ).sort();
+  const roomSections = Array.from(
+    new Map(
+      roomOptions
+        .filter((o) => !roomBuilding || o.buildingId === roomBuilding)
+        .map((o) => [o.sectionId, o.sectionName]),
+    ).entries(),
+  );
+  const roomFloors = Array.from(
+    new Set(
+      roomOptions
+        .filter(
+          (o) =>
+            (!roomBuilding || o.buildingId === roomBuilding) &&
+            (!roomSection || o.sectionId === roomSection),
+        )
+        .map((o) => o.floorNumber),
+    ),
+  ).sort((a, b) => Number(a) - Number(b));
+  const selectableRooms = roomOptions.filter(
+    (o) =>
+      (!roomBuilding || o.buildingId === roomBuilding) &&
+      (!roomSection || o.sectionId === roomSection) &&
+      (!roomFloor || o.floorNumber === roomFloor),
+  );
   const compatibleCartridges = data.compatibility
     .filter((link: Item) => Number(link.printer_model_id) === Number(modelId))
     .map((link: Item) => ({
@@ -159,7 +206,9 @@ export function PrinterDialog({
         (item) => Number(item.id) === Number(link.cartridge_id),
       ),
     }))
-    .filter((item): item is { link: Item; cartridge: Item } => Boolean(item.cartridge));
+    .filter((item): item is { link: Item; cartridge: Item } =>
+      Boolean(item.cartridge),
+    );
   const createModel = async () => {
     setError("");
     if (!newBrand.trim()) {
@@ -234,10 +283,18 @@ export function PrinterDialog({
       roomId: finalRoomId,
       status: editing?.status || "Работает",
       cartridgeId: (() => {
-        const existingStillCompatible = Number(editing?.model_id) === Number(modelId) &&
-          compatibleCartridges.some(({ cartridge }) => Number(cartridge.id) === Number(editing?.cartridge_id));
+        const existingStillCompatible =
+          Number(editing?.model_id) === Number(modelId) &&
+          compatibleCartridges.some(
+            ({ cartridge }) =>
+              Number(cartridge.id) === Number(editing?.cartridge_id),
+          );
         if (existingStillCompatible) return Number(editing?.cartridge_id);
-        const preferred = compatibleCartridges.find(({ link }) => String(link.kind || "").toUpperCase() !== "ALTERNATIVE") || compatibleCartridges[0];
+        const preferred =
+          compatibleCartridges.find(
+            ({ link }) =>
+              String(link.kind || "").toUpperCase() !== "ALTERNATIVE",
+          ) || compatibleCartridges[0];
         return preferred ? Number(preferred.cartridge.id) : null;
       })(),
       responsible: String(f.get("responsible") || "").trim(),
@@ -333,13 +390,24 @@ export function PrinterDialog({
                       setNewBrand("");
                       setNewModel(true);
                     } else {
-                      setNewBrand(value && !data.models.some((m) => String(m.brand || "") === value) ? value : "");
+                      setNewBrand(
+                        value &&
+                          !data.models.some(
+                            (m) => String(m.brand || "") === value,
+                          )
+                          ? value
+                          : "",
+                      );
                     }
                     setError("");
                   }}
                 >
                   <option value="">Выберите производителя</option>
-                  {modelBrands.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
+                  {modelBrands.map((brand) => (
+                    <option key={brand} value={brand}>
+                      {brand}
+                    </option>
+                  ))}
                   <option value="__other__">Другой производитель</option>
                 </select>
               </label>
@@ -351,13 +419,25 @@ export function PrinterDialog({
                   disabled={!modelBrand || modelBrand === "__other__"}
                   required
                 >
-                  <option value="">{modelBrand === "__other__" ? "Укажите производителя и создайте модель ниже" : modelBrand ? "Выберите модель" : "Сначала выберите производителя"}</option>
+                  <option value="">
+                    {modelBrand === "__other__"
+                      ? "Укажите производителя и создайте модель ниже"
+                      : modelBrand
+                        ? "Выберите модель"
+                        : "Сначала выберите производителя"}
+                  </option>
                   {visibleModels.map((m) => (
-                    <option key={m.id} value={String(m.id)}>{m.model}</option>
+                    <option key={m.id} value={String(m.id)}>
+                      {m.model}
+                    </option>
                   ))}
                 </select>
                 {modelBrand && !visibleModels.length && (
-                  <small className="model-step-hint">{modelBrand === "__other__" ? "Укажите название производителя и модель в форме ниже." : "Для этого производителя пока нет моделей в справочнике. Можно создать новую."}</small>
+                  <small className="model-step-hint">
+                    {modelBrand === "__other__"
+                      ? "Укажите название производителя и модель в форме ниже."
+                      : "Для этого производителя пока нет моделей в справочнике. Можно создать новую."}
+                  </small>
                 )}
               </label>
             </div>
@@ -366,7 +446,8 @@ export function PrinterDialog({
               className="new-model-trigger model-step-create"
               onClick={() => {
                 setNewModel((v) => !v);
-                if (!newModel) setNewBrand(modelBrand !== "__other__" ? modelBrand : "");
+                if (!newModel)
+                  setNewBrand(modelBrand !== "__other__" ? modelBrand : "");
                 setError("");
               }}
             >
@@ -377,25 +458,52 @@ export function PrinterDialog({
           {newModel && (
             <div className="inline-model-form">
               <div className="inline-model-title">
-                Новая модель <span>после сохранения она будет выбрана автоматически</span>
+                Новая модель{" "}
+                <span>после сохранения она будет выбрана автоматически</span>
               </div>
               <div className="form-grid">
                 <label>
-                  Производитель {modelBrand === "__other__" ? <span className="field-required-star">*</span> : <span className="optional-label">необязательно</span>}
-                  <input value={newBrand} onChange={(e) => setNewBrand(e.target.value)} placeholder="Например, Ricoh" required={modelBrand === "__other__"} />
+                  Производитель{" "}
+                  {modelBrand === "__other__" ? (
+                    <span className="field-required-star">*</span>
+                  ) : (
+                    <span className="optional-label">необязательно</span>
+                  )}
+                  <input
+                    value={newBrand}
+                    onChange={(e) => setNewBrand(e.target.value)}
+                    placeholder="Например, Ricoh"
+                    required={modelBrand === "__other__"}
+                  />
                 </label>
                 <label>
                   Модель <span className="field-required-star">*</span>
-                  <input value={newModelName} onChange={(e) => setNewModelName(e.target.value)} placeholder="Например, i-SENSYS LBP6030" />
+                  <input
+                    value={newModelName}
+                    onChange={(e) => setNewModelName(e.target.value)}
+                    placeholder="Например, i-SENSYS LBP6030"
+                  />
                 </label>
               </div>
               <label className="simple-label">
                 Тип устройства
-                <select value={newTechnology} onChange={(e) => setNewTechnology(e.target.value)}>
-                  <option>Лазерный</option><option>Струйный</option><option>Сублимационный</option><option>Термопечать ZINK</option><option>МФУ</option>
+                <select
+                  value={newTechnology}
+                  onChange={(e) => setNewTechnology(e.target.value)}
+                >
+                  <option>Лазерный</option>
+                  <option>Струйный</option>
+                  <option>Сублимационный</option>
+                  <option>Термопечать ZINK</option>
+                  <option>МФУ</option>
                 </select>
               </label>
-              <button type="button" className="inline-model-save" disabled={modelSaving} onClick={createModel}>
+              <button
+                type="button"
+                className="inline-model-save"
+                disabled={modelSaving}
+                onClick={createModel}
+              >
                 {modelSaving ? "Создаём…" : "Создать и выбрать модель"}
               </button>
             </div>
@@ -416,36 +524,86 @@ export function PrinterDialog({
               <div className="form-grid">
                 <label className="simple-label">
                   1. Корпус
-                  <select value={roomBuilding} onChange={(e) => { setRoomBuilding(e.target.value); setRoomSection(""); setRoomFloor(""); setRoomId(""); }}>
+                  <select
+                    value={roomBuilding}
+                    onChange={(e) => {
+                      setRoomBuilding(e.target.value);
+                      setRoomSection("");
+                      setRoomFloor("");
+                      setRoomId("");
+                    }}
+                  >
                     <option value="">Выберите корпус</option>
-                    {roomBuildings.map((id) => <option key={id} value={id}>Корпус {id}</option>)}
+                    {roomBuildings.map((id) => (
+                      <option key={id} value={id}>
+                        Корпус {id}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <label className="simple-label">
                   2. Часть корпуса
-                  <select value={roomSection} onChange={(e) => { setRoomSection(e.target.value); setRoomFloor(""); setRoomId(""); }} disabled={!roomBuilding}>
+                  <select
+                    value={roomSection}
+                    onChange={(e) => {
+                      setRoomSection(e.target.value);
+                      setRoomFloor("");
+                      setRoomId("");
+                    }}
+                    disabled={!roomBuilding}
+                  >
                     <option value="">Выберите часть</option>
-                    {roomSections.map(([id, name]) => <option key={String(id)} value={String(id)}>{String(name)}</option>)}
+                    {roomSections.map(([id, name]) => (
+                      <option key={String(id)} value={String(id)}>
+                        {String(name)}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <label className="simple-label">
                   3. Этаж
-                  <select value={roomFloor} onChange={(e) => { setRoomFloor(e.target.value); setRoomId(""); }} disabled={!roomBuilding || !roomSection}>
+                  <select
+                    value={roomFloor}
+                    onChange={(e) => {
+                      setRoomFloor(e.target.value);
+                      setRoomId("");
+                    }}
+                    disabled={!roomBuilding || !roomSection}
+                  >
                     <option value="">Выберите этаж</option>
-                    {roomFloors.map((value) => <option key={value} value={value}>{value} этаж</option>)}
+                    {roomFloors.map((value) => (
+                      <option key={value} value={value}>
+                        {value} этаж
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <label className="simple-label">
-                  <span className="room-field-caption">4. Помещение <span className="field-required-star" aria-hidden="true">*</span></span>
-                  <select value={roomId} onChange={(e) => setRoomId(e.target.value)} required disabled={!roomBuilding || !roomSection || !roomFloor}>
+                  <span className="room-field-caption">
+                    4. Помещение{" "}
+                    <span className="field-required-star" aria-hidden="true">
+                      *
+                    </span>
+                  </span>
+                  <select
+                    value={roomId}
+                    onChange={(e) => setRoomId(e.target.value)}
+                    required
+                    disabled={!roomBuilding || !roomSection || !roomFloor}
+                  >
                     <option value="">Выберите помещение</option>
-                    {selectableRooms.map(({ room, label }) => <option key={room.id} value={room.id}>{label.replace(/^Корпус \d+ · .*? · \d+ этаж · /, "")}</option>)}
+                    {selectableRooms.map(({ room, label }) => (
+                      <option key={room.id} value={room.id}>
+                        {label.replace(/^Корпус \d+ · .*? · \d+ этаж · /, "")}
+                      </option>
+                    ))}
                   </select>
                 </label>
               </div>
               {currentForbiddenRoom && (
                 <div className="form-hint">
-                  Текущая привязка к этому помещению сохранена. Для новой установки выберите доступное помещение.
+                  Текущая привязка к этому помещению сохранена. Для новой
+                  установки выберите доступное помещение.
                 </div>
               )}
             </div>
@@ -458,7 +616,11 @@ export function PrinterDialog({
           </div>
           <label className="simple-label">
             ФИО ответственного
-            <input name="responsible" defaultValue={editing?.responsible || ""} placeholder="ФИО сотрудника" />
+            <input
+              name="responsible"
+              defaultValue={editing?.responsible || ""}
+              placeholder="ФИО сотрудника"
+            />
           </label>
         </section>
         {error && (

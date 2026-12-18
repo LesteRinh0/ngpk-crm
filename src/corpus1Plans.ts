@@ -39,7 +39,21 @@ const top = (
   door = 0.5,
   d?: string,
   displayNumber?: string,
-) => room(f, number, name, x, 108, w, 208, "north", door, d, undefined, displayNumber);
+) =>
+  room(
+    f,
+    number,
+    name,
+    x,
+    108,
+    w,
+    208,
+    "north",
+    door,
+    d,
+    undefined,
+    displayNumber,
+  );
 const bottom = (
   f: number,
   number: number,
@@ -49,7 +63,21 @@ const bottom = (
   door = 0.5,
   d?: string,
   displayNumber?: string,
-) => room(f, number, name, x, 420, w, 218, "south", door, d, undefined, displayNumber);
+) =>
+  room(
+    f,
+    number,
+    name,
+    x,
+    420,
+    w,
+    218,
+    "south",
+    door,
+    d,
+    undefined,
+    displayNumber,
+  );
 
 /** Vector redraws of the photographed corpus 1 evacuation plans. */
 export const corpus1FloorPlans: Record<number, FloorPlan> = {

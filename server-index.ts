@@ -501,7 +501,11 @@ if (mapChanged) persist();
 // Rooms use a storage-only prefix because the legacy schema has
 // UNIQUE(floor_id, number) and both building sections share a floor row.
 // The map always displays the original room number from the plan geometry.
-if (!one("SELECT version FROM schema_migrations WHERE version='corpus-2-workshops-1'")) {
+if (
+  !one(
+    "SELECT version FROM schema_migrations WHERE version='corpus-2-workshops-1'",
+  )
+) {
   db.run("BEGIN");
   try {
     const workshopsSectionId = "workshops";
@@ -531,7 +535,8 @@ if (!one("SELECT version FROM schema_migrations WHERE version='corpus-2-workshop
         "SELECT id FROM floors WHERE building_id=? AND number=?",
         [workshopsBuilding.id, plan.floor],
       );
-      if (!resolvedFloor) throw Error(`Не удалось создать ${plan.floor} этаж мастерских.`);
+      if (!resolvedFloor)
+        throw Error(`Не удалось создать ${plan.floor} этаж мастерских.`);
 
       db.run(
         "INSERT OR IGNORE INTO floor_plans(id,section_id,floor_number,title) VALUES (?,?,?,?)",
@@ -550,23 +555,20 @@ if (!one("SELECT version FROM schema_migrations WHERE version='corpus-2-workshop
       }
 
       for (const spec of plan.rooms) {
-        const existing = one(
-          "SELECT id FROM rooms WHERE map_key=?",
-          [spec.key],
-        );
+        const existing = one("SELECT id FROM rooms WHERE map_key=?", [
+          spec.key,
+        ]);
         if (existing) {
-          db.run(
-            "UPDATE rooms SET section_id='workshops' WHERE id=?",
-            [existing.id],
-          );
+          db.run("UPDATE rooms SET section_id='workshops' WHERE id=?", [
+            existing.id,
+          ]);
           continue;
         }
 
         const occurrence = (occurrences.get(spec.number) || 0) + 1;
         occurrences.set(spec.number, occurrence);
-        const duplicateSuffix = (totals.get(spec.number) || 0) > 1
-          ? `-${occurrence}`
-          : "";
+        const duplicateSuffix =
+          (totals.get(spec.number) || 0) > 1 ? `-${occurrence}` : "";
         const storedNumber = `Мастерские-${spec.number}${duplicateSuffix}`;
         const placementAllowed = isPrinterPlacementForbidden(spec.name) ? 0 : 1;
 
@@ -602,7 +604,9 @@ const mappedRoomNames = new Map<string, string>(
     ...Object.values(upmFloorPlans),
     workshopsFloor1Plan,
     workshopsFloor2Plan,
-  ].flatMap((plan) => plan.rooms.map((room) => [room.key, room.name] as [string, string])),
+  ].flatMap((plan) =>
+    plan.rooms.map((room) => [room.key, room.name] as [string, string]),
+  ),
 );
 if (
   !one(
@@ -615,7 +619,9 @@ if (
       isPrinterPlacementForbidden(room.name) ||
       (mappedName && isPrinterPlacementForbidden(mappedName))
     ) {
-      db.run("UPDATE rooms SET printer_placement_allowed=0 WHERE id=?", [room.id]);
+      db.run("UPDATE rooms SET printer_placement_allowed=0 WHERE id=?", [
+        room.id,
+      ]);
     }
   }
   db.run(

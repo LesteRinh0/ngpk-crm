@@ -93,8 +93,7 @@ export function MapView({
 
   // В старой БД основная часть корпуса №2 хранится под section_id="main-2".
   // В реестре и интерфейсе используем единый идентификатор "main".
-  const databaseSectionId =
-    building === 2 && part === "main" ? "main-2" : part;
+  const databaseSectionId = building === 2 && part === "main" ? "main-2" : part;
   const floorRows = data.rooms.filter(
     (r) =>
       r.building_id === building &&
@@ -108,7 +107,9 @@ export function MapView({
             .map((spec) => ({
               spec: (() => {
                 const db = data.rooms.find((r) => r.map_key === spec.key);
-                const storedDisplayNumber = String(db?.display_number ?? "").trim();
+                const storedDisplayNumber = String(
+                  db?.display_number ?? "",
+                ).trim();
                 return storedDisplayNumber
                   ? { ...spec, displayNumber: storedDisplayNumber }
                   : spec;
@@ -304,10 +305,26 @@ export function MapView({
           }
         }}
       >
-        <title>{devices.map((device) => `${device.brand || ""} ${device.model_name || ""}`.trim()).join("\n")}</title>
+        <title>
+          {devices
+            .map((device) =>
+              `${device.brand || ""} ${device.model_name || ""}`.trim(),
+            )
+            .join("\n")}
+        </title>
         <rect className="printer-marker-box" width="44" height="25" rx="7" />
-        <path className="printer-glyph" d="M7 5h12v6H7zM5 10h16v10H5zM9 15h8M9 18h8" />
-        <text className="printer-marker-count" x="33" y="16" textAnchor="middle">{devices.length}</text>
+        <path
+          className="printer-glyph"
+          d="M7 5h12v6H7zM5 10h16v10H5zM9 15h8M9 18h8"
+        />
+        <text
+          className="printer-marker-count"
+          x="33"
+          y="16"
+          textAnchor="middle"
+        >
+          {devices.length}
+        </text>
       </g>
     );
   };
@@ -423,7 +440,8 @@ export function MapView({
             {roomRects().map((entry: any) => {
               const { s, db } = entry,
                 ps = printersIn(db),
-                placementUnavailable = Number(db.printer_placement_allowed) === 0,
+                placementUnavailable =
+                  Number(db.printer_placement_allowed) === 0,
                 isSelected = room?.id === db.id;
               return (
                 <g
@@ -486,7 +504,11 @@ export function MapView({
           dir = side === "west" ? 1 : -1;
         return (
           <g className="door-detail" key={`door-${s.key}`}>
-            <path d={`M${wall} ${cy - 13}v26`} stroke="#26312b" strokeWidth="5" />
+            <path
+              d={`M${wall} ${cy - 13}v26`}
+              stroke="#26312b"
+              strokeWidth="5"
+            />
             <path
               d={`M${wall} ${cy - 13}h${dir * 13}v26M${wall + dir * 13} ${cy - 13}A13 13 0 0 1 ${wall} ${cy}`}
               fill="none"
@@ -554,19 +576,33 @@ export function MapView({
     const windows = (plan.windows || []).map((window) => {
       const line =
         window.side === "north"
-          ? { x1: window.x, y1: window.y, x2: window.x + window.width, y2: window.y }
+          ? {
+              x1: window.x,
+              y1: window.y,
+              x2: window.x + window.width,
+              y2: window.y,
+            }
           : window.side === "south"
-            ? { x1: window.x, y1: window.y, x2: window.x + window.width, y2: window.y }
+            ? {
+                x1: window.x,
+                y1: window.y,
+                x2: window.x + window.width,
+                y2: window.y,
+              }
             : window.side === "west"
-              ? { x1: window.x, y1: window.y, x2: window.x, y2: window.y + window.width }
-              : { x1: window.x, y1: window.y, x2: window.x, y2: window.y + window.width };
-      return (
-        <line
-          key={window.key}
-          className="window-marks"
-          {...line}
-        />
-      );
+              ? {
+                  x1: window.x,
+                  y1: window.y,
+                  x2: window.x,
+                  y2: window.y + window.width,
+                }
+              : {
+                  x1: window.x,
+                  y1: window.y,
+                  x2: window.x,
+                  y2: window.y + window.width,
+                };
+      return <line key={window.key} className="window-marks" {...line} />;
     });
     const corridor = plan.corridor || { x: 72, y: 314, w: 1456, h: 110 };
     const wrapName = (label: string, max: number) => {
@@ -671,7 +707,8 @@ export function MapView({
           const s = entry.spec;
           const p = printersIn(entry.db),
             isSelected = room?.id === entry.db.id,
-            placementUnavailable = Number(entry.db.printer_placement_allowed) === 0,
+            placementUnavailable =
+              Number(entry.db.printer_placement_allowed) === 0,
             match = !!queryNorm && matches.has(s.key),
             fill = placementUnavailable
               ? "#303a34"
@@ -695,10 +732,7 @@ export function MapView({
             : entry.db.name || s.name;
           const captionLines = mergedToiletCaption
             ? ["Женский", "туалет /", "Служебный", "туалет"]
-            : wrapName(
-                captionLabel,
-                Math.max(9, Math.floor((s.w - 24) / 7)),
-              );
+            : wrapName(captionLabel, Math.max(9, Math.floor((s.w - 24) / 7)));
           return (
             <g
               id={s.key}
@@ -724,18 +758,35 @@ export function MapView({
               <path
                 d={roomShape(s)}
                 fill={fill}
-                stroke={placementUnavailable ? "#58675e" : isSelected ? "#27866a" : "#87968e"}
-                strokeWidth={placementUnavailable ? 1.8 : isSelected ? 3.5 : 2.1}
+                stroke={
+                  placementUnavailable
+                    ? "#58675e"
+                    : isSelected
+                      ? "#27866a"
+                      : "#87968e"
+                }
+                strokeWidth={
+                  placementUnavailable ? 1.8 : isSelected ? 3.5 : 2.1
+                }
                 className="room-wall"
               />
               {!placementUnavailable && (
                 <text
-                  x={mergedToiletCaption ? s.x + s.w / 2 : s.x + Math.min(s.w / 2, 20)}
+                  x={
+                    mergedToiletCaption
+                      ? s.x + s.w / 2
+                      : s.x + Math.min(s.w / 2, 20)
+                  }
                   y={s.y + Math.min(42, s.h * 0.26)}
-                  textAnchor={mergedToiletCaption || s.w < 90 ? "middle" : "start"}
+                  textAnchor={
+                    mergedToiletCaption || s.w < 90 ? "middle" : "start"
+                  }
                   className="plan-room-number"
                 >
-                  {getDisplayRoomNumber(s, mergedToiletCaption ? "5–6" : undefined)}
+                  {getDisplayRoomNumber(
+                    s,
+                    mergedToiletCaption ? "5–6" : undefined,
+                  )}
                 </text>
               )}
               <text
@@ -765,22 +816,24 @@ export function MapView({
           );
         })}
         {plan.cores.map(core)}
-        {plan.buildingId === 2 && plan.sectionId === "main" && plan.floor === 1 && (
-          <g className="technical-fixture">
-            <rect
-              x="768"
-              y="562"
-              width="100"
-              height="76"
-              fill="#26312b"
-              stroke="#64766b"
-              strokeWidth="1.4"
-            />
-            <text x="818" y="602" textAnchor="middle">
-              ПОСТ ВАХТЫ
-            </text>
-          </g>
-        )}
+        {plan.buildingId === 2 &&
+          plan.sectionId === "main" &&
+          plan.floor === 1 && (
+            <g className="technical-fixture">
+              <rect
+                x="768"
+                y="562"
+                width="100"
+                height="76"
+                fill="#26312b"
+                stroke="#64766b"
+                strokeWidth="1.4"
+              />
+              <text x="818" y="602" textAnchor="middle">
+                ПОСТ ВАХТЫ
+              </text>
+            </g>
+          )}
         <g className="plan-stamp">
           <text x="82" y="686">
             УЧЕБНЫЙ КОРПУС №{building}
@@ -811,7 +864,9 @@ export function MapView({
       };
     });
   return (
-    <main className={`map-layout ${mobileRoomsOpen ? "mobile-rooms-open" : "mobile-rooms-closed"}`}>
+    <main
+      className={`map-layout ${mobileRoomsOpen ? "mobile-rooms-open" : "mobile-rooms-closed"}`}
+    >
       <aside className="map-side">
         <div className="mobile-rooms-header">
           <button
@@ -821,7 +876,13 @@ export function MapView({
             onClick={() => setMobileRoomsOpen((open) => !open)}
           >
             <span className="mobile-rooms-grip" />
-            <span><b>Помещения</b><small>{availableListRoomCount} доступно · {floor === 0 ? "нулевой этаж" : `${floor} этаж`}</small></span>
+            <span>
+              <b>Помещения</b>
+              <small>
+                {availableListRoomCount} доступно ·{" "}
+                {floor === 0 ? "нулевой этаж" : `${floor} этаж`}
+              </small>
+            </span>
             <ChevronDown size={18} />
           </button>
           <label className="mobile-building-picker" aria-label="Выбрать корпус">
@@ -830,7 +891,11 @@ export function MapView({
               value={building}
               onChange={(e) => {
                 const nextBuilding = Number(e.target.value);
-                const firstFloor = getAvailableFloors(nextBuilding as BuildingId, "main" as SectionId)[0] ?? 1;
+                const firstFloor =
+                  getAvailableFloors(
+                    nextBuilding as BuildingId,
+                    "main" as SectionId,
+                  )[0] ?? 1;
                 setBuilding(nextBuilding);
                 setPart("main");
                 setFloor(firstFloor);
@@ -840,7 +905,9 @@ export function MapView({
               }}
             >
               {data.buildings.map((b) => (
-                <option key={b.id} value={b.id}>{b.name}</option>
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
               ))}
             </select>
           </label>
@@ -957,14 +1024,18 @@ export function MapView({
                 visibleEntries.map((entry) => {
                   const count = printersIn(entry.db).length,
                     isSelected = room?.id === entry.db.id,
-                    placementUnavailable = Number(entry.db.printer_placement_allowed) === 0;
+                    placementUnavailable =
+                      Number(entry.db.printer_placement_allowed) === 0;
                   return (
                     <button
                       key={entry.spec.key}
                       className={`room-list-item ${isSelected ? "selected" : ""} ${count ? "has-equipment" : ""} ${placementUnavailable ? "placement-unavailable" : ""}`}
                       disabled={editMode && placementUnavailable}
                       aria-disabled={editMode && placementUnavailable}
-                      onClick={() => { choose(entry); setMobileRoomsOpen(false); }}
+                      onClick={() => {
+                        choose(entry);
+                        setMobileRoomsOpen(false);
+                      }}
                     >
                       <span className="room-list-number">
                         {getDisplayRoomNumber(entry.spec)}
@@ -972,7 +1043,9 @@ export function MapView({
                       <span className="room-list-copy">
                         <b>{entry.db.name || entry.spec.name}</b>
                         <small>
-                          {count ? printerCountLabel(count) : "Без оборудования"}
+                          {count
+                            ? printerCountLabel(count)
+                            : "Без оборудования"}
                         </small>
                       </span>
                       <i
@@ -1022,15 +1095,23 @@ export function MapView({
                     <button
                       key={entry.spec.key}
                       className={`room-list-item ${room?.id === entry.db.id ? "selected" : ""} ${count ? "has-equipment" : ""}`}
-                      onClick={() => { choose(entry); setMobileRoomsOpen(false); }}
+                      onClick={() => {
+                        choose(entry);
+                        setMobileRoomsOpen(false);
+                      }}
                     >
                       <span className="room-list-number">
                         {getDisplayRoomNumber(entry.spec)}
                       </span>
                       <span className="room-list-copy">
-                        <b>{entry.db.name || `Кабинет ${getDisplayRoomNumber(entry.spec)}`}</b>
+                        <b>
+                          {entry.db.name ||
+                            `Кабинет ${getDisplayRoomNumber(entry.spec)}`}
+                        </b>
                         <small>
-                          {count ? printerCountLabel(count) : "Без оборудования"}
+                          {count
+                            ? printerCountLabel(count)
+                            : "Без оборудования"}
                         </small>
                       </span>
                       <i
@@ -1044,8 +1125,16 @@ export function MapView({
               ) : (
                 <div className="no-results">
                   <Search size={17} />
-                  <b>{queryNorm ? "Ничего не найдено" : "Нет доступных помещений"}</b>
-                  <span>{queryNorm ? "Измените номер или название помещения." : "Все помещения этого этажа исключены из размещения принтеров."}</span>
+                  <b>
+                    {queryNorm
+                      ? "Ничего не найдено"
+                      : "Нет доступных помещений"}
+                  </b>
+                  <span>
+                    {queryNorm
+                      ? "Измените номер или название помещения."
+                      : "Все помещения этого этажа исключены из размещения принтеров."}
+                  </span>
                 </div>
               )}
             </div>
@@ -1095,7 +1184,8 @@ export function MapView({
                 </button>
               </div>
             )}
-            {(Number(selected.db.printer_placement_allowed) !== 0 || editMode) && (
+            {(Number(selected.db.printer_placement_allowed) !== 0 ||
+              editMode) && (
               <div className="room-edit-actions">
                 <button onClick={() => onEditRoom(selected.db)}>
                   <Edit2 size={14} />
@@ -1120,9 +1210,13 @@ export function MapView({
                     <Printer size={16} />
                   </span>
                   <span>
-                    <b>{p.brand} {p.model_name}</b>
+                    <b>
+                      {p.brand} {p.model_name}
+                    </b>
                     <small>
-                      {p.cartridge_name || p.cartridge_article_number || "Картридж не указан"}
+                      {p.cartridge_name ||
+                        p.cartridge_article_number ||
+                        "Картридж не указан"}
                       {p.responsible ? ` · ${p.responsible}` : ""}
                     </small>
                   </span>
@@ -1173,9 +1267,12 @@ export function MapView({
                   value={building}
                   onChange={(e) => {
                     const nextBuilding = Number(e.target.value);
-                    const nextSections = getSectionsForBuilding(nextBuilding as BuildingId);
+                    const nextSections = getSectionsForBuilding(
+                      nextBuilding as BuildingId,
+                    );
                     const nextPart = nextSections[0]?.id || "main";
-                    const nextFloor = nextSections[0]?.availableFloors?.[0] ?? 1;
+                    const nextFloor =
+                      nextSections[0]?.availableFloors?.[0] ?? 1;
                     setBuilding(nextBuilding);
                     setPart(nextPart);
                     setFloor(nextFloor);
@@ -1184,7 +1281,9 @@ export function MapView({
                   }}
                 >
                   {data.buildings.map((b) => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -1195,17 +1294,22 @@ export function MapView({
                   value={part}
                   onChange={(e) => {
                     const nextPart = e.target.value as SectionId;
-                    const section = getSectionsForBuilding(building as BuildingId)
-                      .find((item) => item.id === nextPart);
+                    const section = getSectionsForBuilding(
+                      building as BuildingId,
+                    ).find((item) => item.id === nextPart);
                     setPart(nextPart);
                     setFloor(section?.availableFloors?.[0] ?? 1);
                     setRoom(null);
                     setPrinter(null);
                   }}
                 >
-                  {getSectionsForBuilding(building as BuildingId).map((section) => (
-                    <option key={section.id} value={section.id}>{section.name}</option>
-                  ))}
+                  {getSectionsForBuilding(building as BuildingId).map(
+                    (section) => (
+                      <option key={section.id} value={section.id}>
+                        {section.name}
+                      </option>
+                    ),
+                  )}
                 </select>
               </label>
               <label>
@@ -1267,7 +1371,8 @@ export function MapView({
                 </select>
               </span>
               <i>/</i>
-              {getBuildingSection(building as BuildingId, part as SectionId)?.name || "Часть здания"}
+              {getBuildingSection(building as BuildingId, part as SectionId)
+                ?.name || "Часть здания"}
               <i>/</i>
               {floor === 0 ? "Нулевой этаж" : `${floor} этаж`}
             </h1>

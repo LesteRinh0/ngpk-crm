@@ -108,8 +108,7 @@ export function getBuildingSection(
   sectionId: SectionId,
 ): BuildingSection | undefined {
   return buildingSections.find(
-    (section) =>
-      section.buildingId === buildingId && section.id === sectionId,
+    (section) => section.buildingId === buildingId && section.id === sectionId,
   );
 }
 
@@ -117,7 +116,9 @@ export function getAvailableFloors(
   buildingId: BuildingId,
   sectionId: SectionId,
 ): number[] {
-  return [...(getBuildingSection(buildingId, sectionId)?.availableFloors || [])];
+  return [
+    ...(getBuildingSection(buildingId, sectionId)?.availableFloors || []),
+  ];
 }
 
 export function getFloorPlanEntry(
@@ -165,16 +166,13 @@ export function getPlansForSection(
   return floorPlanRegistry
     .filter(
       (entry) =>
-        entry.buildingId === buildingId &&
-        entry.sectionId === sectionId,
+        entry.buildingId === buildingId && entry.sectionId === sectionId,
     )
     .sort((a, b) => a.floor - b.floor);
 }
 
 export function getPlanStatistics() {
-  const ready = floorPlanRegistry.filter(
-    (entry) => entry.status === "ready",
-  );
+  const ready = floorPlanRegistry.filter((entry) => entry.status === "ready");
   return {
     buildings: buildings.length,
     sections: buildingSections.length,

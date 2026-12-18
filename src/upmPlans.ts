@@ -168,10 +168,7 @@ const twoBase: FloorPlan = {
 // Масштабирует геометрию второго этажа УПМ целиком относительно
 // центра координатной области. Стабильные ключи помещений, номера,
 // названия и door offsets не меняются.
-function scaleFloorPlanGeometry(
-  plan: FloorPlan,
-  factor: number,
-): FloorPlan {
+function scaleFloorPlanGeometry(plan: FloorPlan, factor: number): FloorPlan {
   const centerX = plan.width / 2;
   const centerY = plan.height / 2;
 
@@ -189,9 +186,7 @@ function scaleFloorPlanGeometry(
     ...plan,
     rooms: plan.rooms.map((item) => scaleRect(item)),
     cores: plan.cores.map((item) => scaleRect(item)),
-    ...(plan.corridor
-      ? { corridor: scaleRect(plan.corridor) }
-      : {}),
+    ...(plan.corridor ? { corridor: scaleRect(plan.corridor) } : {}),
   };
 }
 

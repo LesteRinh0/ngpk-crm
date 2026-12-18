@@ -142,12 +142,17 @@ function App() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState("inventory");
   const [sortDirection, setSortDirection] = useState("asc");
-  const [compatibilitySearchLoading, setCompatibilitySearchLoading] = useState(false);
+  const [compatibilitySearchLoading, setCompatibilitySearchLoading] =
+    useState(false);
   const [editMode, setEditMode] = useState(false);
   const [printersAccessGranted, setPrintersAccessGranted] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
-  const [confirmation, setConfirmation] = useState<ConfirmationOptions | null>(null);
-  const confirmationResolver = useRef<((approved: boolean) => void) | null>(null);
+  const [confirmation, setConfirmation] = useState<ConfirmationOptions | null>(
+    null,
+  );
+  const confirmationResolver = useRef<((approved: boolean) => void) | null>(
+    null,
+  );
   const [printersTabPasswordOpen, setPrintersTabPasswordOpen] = useState(false);
   const [printersTabPassword, setPrintersTabPassword] = useState("");
   const [printersTabPasswordError, setPrintersTabPasswordError] = useState("");
@@ -157,7 +162,9 @@ function App() {
   const [printerPasswordOpen, setPrinterPasswordOpen] = useState(false);
   const [printerPassword, setPrinterPassword] = useState("");
   const [printerPasswordError, setPrinterPasswordError] = useState("");
-  const [pendingPrinterRoom, setPendingPrinterRoom] = useState<Item | null>(null);
+  const [pendingPrinterRoom, setPendingPrinterRoom] = useState<Item | null>(
+    null,
+  );
   const [roomEditPasswordOpen, setRoomEditPasswordOpen] = useState(false);
   const [roomEditPassword, setRoomEditPassword] = useState("");
   const [roomEditPasswordError, setRoomEditPasswordError] = useState("");
@@ -186,7 +193,10 @@ function App() {
       return;
     }
     setCompatibilitySearchLoading(true);
-    const timer = window.setTimeout(() => setCompatibilitySearchLoading(false), 680);
+    const timer = window.setTimeout(
+      () => setCompatibilitySearchLoading(false),
+      680,
+    );
     return () => window.clearTimeout(timer);
   }, [selectedPrinterId]);
   const floors = useMemo(
@@ -269,11 +279,15 @@ function App() {
           payload,
         );
       } else if (modal === "room") {
-        if (!(await askConfirmation({
-          title: "Сохранить изменения помещения?",
-          message: "Будут обновлены отображаемый номер и название выбранного помещения.",
-          confirmLabel: "Сохранить изменения",
-        }))) return;
+        if (
+          !(await askConfirmation({
+            title: "Сохранить изменения помещения?",
+            message:
+              "Будут обновлены отображаемый номер и название выбранного помещения.",
+            confirmLabel: "Сохранить изменения",
+          }))
+        )
+          return;
         await api("/rooms/" + (editing as Item).id, "PATCH", {
           name: payload.name,
           displayNumber: payload.displayNumber,
@@ -288,16 +302,20 @@ function App() {
     }
   };
   const remove = async (type: string, item: Item) => {
-    if (!(await askConfirmation({
-      title: "Удалить запись?",
-      message: "Запись будет удалена без возможности восстановления.",
-      confirmLabel: "Удалить",
-      destructive: true,
-    }))) return;
+    if (
+      !(await askConfirmation({
+        title: "Удалить запись?",
+        message: "Запись будет удалена без возможности восстановления.",
+        confirmLabel: "Удалить",
+        destructive: true,
+      }))
+    )
+      return;
     try {
-      const route = type === "models"
-        ? `/catalog/models/${item.id}`
-        : `/${type}/${item.id}`;
+      const route =
+        type === "models"
+          ? `/catalog/models/${item.id}`
+          : `/${type}/${item.id}`;
       await api(route, "DELETE");
       setRoom(null);
       setPrinter(null);
@@ -308,12 +326,15 @@ function App() {
     }
   };
   const detach = async (p: Item) => {
-    if (!(await askConfirmation({
-      title: "Отвязать принтер от помещения?",
-      message: `Принтер ${p.inventory || "без инвентарного номера"} будет снят с этого помещения. Сам принтер и его данные сохранятся.`,
-      confirmLabel: "Отвязать",
-      destructive: true,
-    }))) return;
+    if (
+      !(await askConfirmation({
+        title: "Отвязать принтер от помещения?",
+        message: `Принтер ${p.inventory || "без инвентарного номера"} будет снят с этого помещения. Сам принтер и его данные сохранятся.`,
+        confirmLabel: "Отвязать",
+        destructive: true,
+      }))
+    )
+      return;
     try {
       await api("/printers/" + p.id + "/location", "PATCH", { roomId: null });
       setPrinter(null);
@@ -353,7 +374,9 @@ function App() {
     const buildingInfo = data?.buildings.find(
       (b) => Number(b.id) === Number(p.building_id ?? linkedRoom?.building_id),
     );
-    const buildingLabel = buildingInfo?.name || `Корпус ${p.building_id ?? linkedRoom?.building_id}`;
+    const buildingLabel =
+      buildingInfo?.name ||
+      `Корпус ${p.building_id ?? linkedRoom?.building_id}`;
     const sectionLabel =
       linkedRoom?.section_id === "upm"
         ? "УПМ"
@@ -371,14 +394,21 @@ function App() {
         sectionLabel,
         floorNumber != null ? `${floorNumber} этаж` : "",
         roomNumber ? `№ ${roomNumber}` : "",
-      ].filter(Boolean).join(" · "),
+      ]
+        .filter(Boolean)
+        .join(" · "),
       secondary: linkedRoom?.name || p.room_name || "Помещение",
     };
   };
   const availableFloors = Array.from(
     new Set(
       (data?.floors || [])
-        .filter((f) => buildingFilter === "all" || (buildingFilter !== "unassigned" && Number(f.building_id) === Number(buildingFilter)))
+        .filter(
+          (f) =>
+            buildingFilter === "all" ||
+            (buildingFilter !== "unassigned" &&
+              Number(f.building_id) === Number(buildingFilter)),
+        )
         .map((f) => String(f.number)),
     ),
   ).sort((a, b) => Number(a) - Number(b));
@@ -386,22 +416,56 @@ function App() {
     .filter((p) => {
       const linkedRoom = p.room_id ? roomById.get(Number(p.room_id)) : null;
       if (buildingFilter === "unassigned" && p.room_id) return false;
-      if (buildingFilter !== "all" && buildingFilter !== "unassigned" && Number(p.building_id) !== Number(buildingFilter)) return false;
-      if (floorFilter !== "all" && String(p.floor_number ?? linkedRoom?.floor_number ?? "") !== floorFilter) return false;
-      if (statusFilter !== "all" && String(p.status || "Не указано") !== statusFilter) return false;
+      if (
+        buildingFilter !== "all" &&
+        buildingFilter !== "unassigned" &&
+        Number(p.building_id) !== Number(buildingFilter)
+      )
+        return false;
+      if (
+        floorFilter !== "all" &&
+        String(p.floor_number ?? linkedRoom?.floor_number ?? "") !== floorFilter
+      )
+        return false;
+      if (
+        statusFilter !== "all" &&
+        String(p.status || "Не указано") !== statusFilter
+      )
+        return false;
       if (cartridgeFocusId !== null) {
         const compatibleForModel = (data?.compatibility || []).some(
-          (link) => Number(link.cartridge_id) === Number(cartridgeFocusId) && Number(link.printer_model_id) === Number(p.model_id),
+          (link) =>
+            Number(link.cartridge_id) === Number(cartridgeFocusId) &&
+            Number(link.printer_model_id) === Number(p.model_id),
         );
-        if (Number(p.cartridge_id) !== Number(cartridgeFocusId) && !compatibleForModel) return false;
+        if (
+          Number(p.cartridge_id) !== Number(cartridgeFocusId) &&
+          !compatibleForModel
+        )
+          return false;
       }
       const location = getPrinterLocation(p);
       const searchable = [
-        p.inventory, p.serial_number, p.brand, p.model_name, p.status,
-        p.cartridge_name, p.cartridge_article_number, p.responsible, p.note,
-        linkedRoom?.name, location?.primary, location?.secondary,
-      ].filter(Boolean).join(" ").toLocaleLowerCase("ru");
-      return !query.trim() || searchable.includes(query.trim().toLocaleLowerCase("ru"));
+        p.inventory,
+        p.serial_number,
+        p.brand,
+        p.model_name,
+        p.status,
+        p.cartridge_name,
+        p.cartridge_article_number,
+        p.responsible,
+        p.note,
+        linkedRoom?.name,
+        location?.primary,
+        location?.secondary,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase("ru");
+      return (
+        !query.trim() ||
+        searchable.includes(query.trim().toLocaleLowerCase("ru"))
+      );
     })
     .sort((a, b) => {
       const locationA = getPrinterLocation(a)?.primary || "Без помещения";
@@ -409,57 +473,105 @@ function App() {
       const values: Record<string, (item: Item) => string> = {
         inventory: (item) => String(item.inventory || ""),
         model: (item) => `${item.brand || ""} ${item.model_name || ""}`,
-        location: (item) => getPrinterLocation(item)?.primary || "Без помещения",
+        location: (item) =>
+          getPrinterLocation(item)?.primary || "Без помещения",
         status: (item) => String(item.status || "Не указано"),
       };
-      const valueA = sortBy === "location" ? locationA : values[sortBy]?.(a) || "";
-      const valueB = sortBy === "location" ? locationB : values[sortBy]?.(b) || "";
-      const result = valueA.localeCompare(valueB, "ru", { numeric: true, sensitivity: "base" });
+      const valueA =
+        sortBy === "location" ? locationA : values[sortBy]?.(a) || "";
+      const valueB =
+        sortBy === "location" ? locationB : values[sortBy]?.(b) || "";
+      const result = valueA.localeCompare(valueB, "ru", {
+        numeric: true,
+        sensitivity: "base",
+      });
       return sortDirection === "desc" ? -result : result;
     });
   const printerCounts = {
     total: data?.printers.length || 0,
     working: data?.printers.filter((p) => p.status === "Работает").length || 0,
-    attention: data?.printers.filter((p) => p.status === "Требует внимания").length || 0,
-    broken: data?.printers.filter((p) => p.status === "Не работает").length || 0,
+    attention:
+      data?.printers.filter((p) => p.status === "Требует внимания").length || 0,
+    broken:
+      data?.printers.filter((p) => p.status === "Не работает").length || 0,
     unassigned: data?.printers.filter((p) => !p.room_id).length || 0,
   };
-  const selectedPrinter = data?.printers.find((p) => Number(p.id) === Number(selectedPrinterId)) || null;
+  const selectedPrinter =
+    data?.printers.find((p) => Number(p.id) === Number(selectedPrinterId)) ||
+    null;
   const selectedPrinterModel = selectedPrinter
-    ? data?.models.find((m) => Number(m.id) === Number(selectedPrinter.model_id))
+    ? data?.models.find(
+        (m) => Number(m.id) === Number(selectedPrinter.model_id),
+      )
     : null;
   const selectedModelCompatibility = selectedPrinter
-    ? (data?.compatibility || []).filter((link) => Number(link.printer_model_id) === Number(selectedPrinter.model_id))
+    ? (data?.compatibility || []).filter(
+        (link) =>
+          Number(link.printer_model_id) === Number(selectedPrinter.model_id),
+      )
     : [];
   const selectedCompatibleCartridges = selectedModelCompatibility
     .map((link) => ({
       link,
-      cartridge: data?.cartridges.find((c) => Number(c.id) === Number(link.cartridge_id)),
+      cartridge: data?.cartridges.find(
+        (c) => Number(c.id) === Number(link.cartridge_id),
+      ),
     }))
-    .filter((entry): entry is { link: Item; cartridge: Item } => Boolean(entry.cartridge));
+    .filter((entry): entry is { link: Item; cartridge: Item } =>
+      Boolean(entry.cartridge),
+    );
   const selectedInstalledCartridge = selectedPrinter
-    ? data?.cartridges.find((c) => Number(c.id) === Number(selectedPrinter.cartridge_id))
+    ? data?.cartridges.find(
+        (c) => Number(c.id) === Number(selectedPrinter.cartridge_id),
+      )
     : null;
   const selectedInstalledCartridgeLabel = selectedInstalledCartridge
     ? (() => {
-        const brand = String(selectedInstalledCartridge.manufacturer || selectedInstalledCartridge.brand || "").trim();
-        const rawName = String(selectedInstalledCartridge.name || selectedInstalledCartridge.model || "").trim();
-        const name = brand && rawName.toLocaleLowerCase("ru").startsWith(brand.toLocaleLowerCase("ru") + " ")
-          ? rawName.slice(brand.length).trim()
-          : rawName;
-        return [brand, name, selectedInstalledCartridge.article_number ? `· ${selectedInstalledCartridge.article_number}` : ""]
+        const brand = String(
+          selectedInstalledCartridge.manufacturer ||
+            selectedInstalledCartridge.brand ||
+            "",
+        ).trim();
+        const rawName = String(
+          selectedInstalledCartridge.name ||
+            selectedInstalledCartridge.model ||
+            "",
+        ).trim();
+        const name =
+          brand &&
+          rawName
+            .toLocaleLowerCase("ru")
+            .startsWith(brand.toLocaleLowerCase("ru") + " ")
+            ? rawName.slice(brand.length).trim()
+            : rawName;
+        return [
+          brand,
+          name,
+          selectedInstalledCartridge.article_number
+            ? `· ${selectedInstalledCartridge.article_number}`
+            : "",
+        ]
           .filter(Boolean)
           .join(" ");
       })()
     : "";
-  const selectedPrinterBrand = String(selectedPrinter?.brand || selectedPrinterModel?.brand || "").trim();
-  const selectedPrinterModelName = String(selectedPrinter?.model_name || selectedPrinterModel?.model || "").trim();
-  const modelAlreadyIncludesBrand = selectedPrinterBrand && selectedPrinterModelName
-    .toLocaleLowerCase("ru")
-    .startsWith(selectedPrinterBrand.toLocaleLowerCase("ru") + " ");
+  const selectedPrinterBrand = String(
+    selectedPrinter?.brand || selectedPrinterModel?.brand || "",
+  ).trim();
+  const selectedPrinterModelName = String(
+    selectedPrinter?.model_name || selectedPrinterModel?.model || "",
+  ).trim();
+  const modelAlreadyIncludesBrand =
+    selectedPrinterBrand &&
+    selectedPrinterModelName
+      .toLocaleLowerCase("ru")
+      .startsWith(selectedPrinterBrand.toLocaleLowerCase("ru") + " ");
   const selectedPrinterDisplayName = modelAlreadyIncludesBrand
     ? selectedPrinterModelName
-    : [selectedPrinterBrand, selectedPrinterModelName].filter(Boolean).join(" ").trim();
+    : [selectedPrinterBrand, selectedPrinterModelName]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
   const selectedCompatibleCartridgeIds = new Set(
     selectedModelCompatibility.map((link) => Number(link.cartridge_id)),
   );
@@ -469,26 +581,44 @@ function App() {
   const sameCartridgePrinterIds = new Set(
     hasSelectedCartridge && selectedPrinter?.cartridge_id
       ? (data?.printers || [])
-          .filter((p) => Number(p.id) !== Number(selectedPrinter.id) && Number(p.cartridge_id) === Number(selectedPrinter.cartridge_id))
+          .filter(
+            (p) =>
+              Number(p.id) !== Number(selectedPrinter.id) &&
+              Number(p.cartridge_id) === Number(selectedPrinter.cartridge_id),
+          )
           .map((p) => Number(p.id))
       : [],
   );
   const compatibleCartridgePrinterIds = new Set(
     hasSelectedCartridge
       ? (data?.printers || [])
-          .filter((p) => Number(p.id) !== Number(selectedPrinter?.id) && p.cartridge_id && selectedCompatibleCartridgeIds.has(Number(p.cartridge_id)) && !sameCartridgePrinterIds.has(Number(p.id)))
+          .filter(
+            (p) =>
+              Number(p.id) !== Number(selectedPrinter?.id) &&
+              p.cartridge_id &&
+              selectedCompatibleCartridgeIds.has(Number(p.cartridge_id)) &&
+              !sameCartridgePrinterIds.has(Number(p.id)),
+          )
           .map((p) => Number(p.id))
       : [],
   );
   const sameModelPrinterIds = new Set(
     !hasSelectedCartridge && selectedPrinter?.model_id
       ? (data?.printers || [])
-          .filter((p) => Number(p.id) !== Number(selectedPrinter.id) && Number(p.model_id) === Number(selectedPrinter.model_id))
+          .filter(
+            (p) =>
+              Number(p.id) !== Number(selectedPrinter.id) &&
+              Number(p.model_id) === Number(selectedPrinter.model_id),
+          )
           .map((p) => Number(p.id))
       : [],
   );
   const filtersAreActive = Boolean(
-    query.trim() || buildingFilter !== "all" || floorFilter !== "all" || statusFilter !== "all" || cartridgeFocusId !== null,
+    query.trim() ||
+    buildingFilter !== "all" ||
+    floorFilter !== "all" ||
+    statusFilter !== "all" ||
+    cartridgeFocusId !== null,
   );
   const resetPrinterFilters = () => {
     setQuery("");
@@ -608,20 +738,29 @@ function App() {
           }}
           onEditRoom={(r) => {
             if (Number(r.printer_placement_allowed) === 0 && !editMode) {
-              say("Это помещение закрыто для установки принтеров. Сначала откройте его через управление картой.");
+              say(
+                "Это помещение закрыто для установки принтеров. Сначала откройте его через управление картой.",
+              );
               return;
             }
             requestRoomEdit(r);
           }}
           onTogglePlacement={async (r) => {
             const willAllow = Number(r.printer_placement_allowed) === 0;
-            if (!(await askConfirmation({
-              title: willAllow ? "Открыть помещение для установки?" : "Закрыть помещение для установки?",
-              message: willAllow
-                ? `В помещении ${getPlanDisplayNumber(r.map_key, r.number)} можно будет размещать новые принтеры.`
-                : `В помещении ${getPlanDisplayNumber(r.map_key, r.number)} нельзя будет размещать новые принтеры. Уже установленные устройства останутся на месте.`,
-              confirmLabel: willAllow ? "Разрешить установку" : "Запретить установку",
-            }))) return;
+            if (
+              !(await askConfirmation({
+                title: willAllow
+                  ? "Открыть помещение для установки?"
+                  : "Закрыть помещение для установки?",
+                message: willAllow
+                  ? `В помещении ${getPlanDisplayNumber(r.map_key, r.number)} можно будет размещать новые принтеры.`
+                  : `В помещении ${getPlanDisplayNumber(r.map_key, r.number)} нельзя будет размещать новые принтеры. Уже установленные устройства останутся на месте.`,
+                confirmLabel: willAllow
+                  ? "Разрешить установку"
+                  : "Запретить установку",
+              }))
+            )
+              return;
             try {
               await api("/rooms/" + r.id + "/placement", "PATCH", {
                 printerPlacementAllowed: willAllow,
@@ -647,7 +786,8 @@ function App() {
             <div>
               <div className="eyebrow">УЧЁТ ОБОРУДОВАНИЯ</div>
               <h1>
-                Принтеры <span className="count-pill">{printerCounts.total}</span>
+                Принтеры{" "}
+                <span className="count-pill">{printerCounts.total}</span>
               </h1>
               <p>Единый список оборудования, его состояния и расположения</p>
             </div>
@@ -665,20 +805,40 @@ function App() {
 
           <section className="printer-stats" aria-label="Сводка по принтерам">
             <div className="printer-stat-card">
-              <div className="printer-stat-icon"><Printer size={18} /></div>
-              <div><strong>{printerCounts.total}</strong><span>Всего принтеров</span></div>
+              <div className="printer-stat-icon">
+                <Printer size={18} />
+              </div>
+              <div>
+                <strong>{printerCounts.total}</strong>
+                <span>Всего принтеров</span>
+              </div>
             </div>
             <div className="printer-stat-card">
-              <div className="printer-stat-icon is-working"><Check size={18} /></div>
-              <div><strong>{printerCounts.working}</strong><span>Работают</span></div>
+              <div className="printer-stat-icon is-working">
+                <Check size={18} />
+              </div>
+              <div>
+                <strong>{printerCounts.working}</strong>
+                <span>Работают</span>
+              </div>
             </div>
             <div className="printer-stat-card">
-              <div className="printer-stat-icon is-attention"><AlertCircle size={18} /></div>
-              <div><strong>{printerCounts.attention}</strong><span>Требуют внимания</span></div>
+              <div className="printer-stat-icon is-attention">
+                <AlertCircle size={18} />
+              </div>
+              <div>
+                <strong>{printerCounts.attention}</strong>
+                <span>Требуют внимания</span>
+              </div>
             </div>
             <div className="printer-stat-card">
-              <div className="printer-stat-icon is-broken"><X size={18} /></div>
-              <div><strong>{printerCounts.broken}</strong><span>Не работают</span></div>
+              <div className="printer-stat-icon is-broken">
+                <X size={18} />
+              </div>
+              <div>
+                <strong>{printerCounts.broken}</strong>
+                <span>Не работают</span>
+              </div>
             </div>
           </section>
 
@@ -687,12 +847,21 @@ function App() {
               <div>
                 <h2>Список оборудования</h2>
                 <p>
-                  Показано <b>{filteredPrinters.length}</b> из <b>{printerCounts.total}</b> устройств
-                  {printerCounts.unassigned > 0 && <span className="unassigned-note"> · Без помещения: {printerCounts.unassigned}</span>}
+                  Показано <b>{filteredPrinters.length}</b> из{" "}
+                  <b>{printerCounts.total}</b> устройств
+                  {printerCounts.unassigned > 0 && (
+                    <span className="unassigned-note">
+                      {" "}
+                      · Без помещения: {printerCounts.unassigned}
+                    </span>
+                  )}
                 </p>
               </div>
               {filtersAreActive && (
-                <button className="printer-reset-filters" onClick={resetPrinterFilters}>
+                <button
+                  className="printer-reset-filters"
+                  onClick={resetPrinterFilters}
+                >
                   Сбросить фильтры
                 </button>
               )}
@@ -707,27 +876,72 @@ function App() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Поиск по инвентарному номеру, модели, кабинету или серийному номеру"
                 />
-                {query && <button type="button" title="Очистить поиск" onClick={() => setQuery("")}><X size={15} /></button>}
+                {query && (
+                  <button
+                    type="button"
+                    title="Очистить поиск"
+                    onClick={() => setQuery("")}
+                  >
+                    <X size={15} />
+                  </button>
+                )}
               </div>
               <div className="printer-filter-controls">
-                <select aria-label="Фильтр по корпусу" value={buildingFilter} onChange={(e) => { setBuildingFilter(e.target.value); setFloorFilter("all"); }}>
+                <select
+                  aria-label="Фильтр по корпусу"
+                  value={buildingFilter}
+                  onChange={(e) => {
+                    setBuildingFilter(e.target.value);
+                    setFloorFilter("all");
+                  }}
+                >
                   <option value="all">Все корпуса</option>
-                  {(data.buildings || []).map((b) => <option key={b.id} value={String(b.id)}>{b.name || `Корпус ${b.id}`}</option>)}
+                  {(data.buildings || []).map((b) => (
+                    <option key={b.id} value={String(b.id)}>
+                      {b.name || `Корпус ${b.id}`}
+                    </option>
+                  ))}
                   <option value="unassigned">Без помещения</option>
                 </select>
-                <select aria-label="Фильтр по этажу" value={floorFilter} onChange={(e) => setFloorFilter(e.target.value)} disabled={buildingFilter === "unassigned" || availableFloors.length === 0}>
+                <select
+                  aria-label="Фильтр по этажу"
+                  value={floorFilter}
+                  onChange={(e) => setFloorFilter(e.target.value)}
+                  disabled={
+                    buildingFilter === "unassigned" ||
+                    availableFloors.length === 0
+                  }
+                >
                   <option value="all">Все этажи</option>
-                  {availableFloors.map((f) => <option key={f} value={f}>{f} этаж</option>)}
+                  {availableFloors.map((f) => (
+                    <option key={f} value={f}>
+                      {f} этаж
+                    </option>
+                  ))}
                 </select>
-                <select aria-label="Фильтр по состоянию" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                <select
+                  aria-label="Фильтр по состоянию"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
                   <option value="all">Все состояния</option>
                   <option value="Работает">Работает</option>
                   <option value="Требует внимания">Требует внимания</option>
                   <option value="Не работает">Не работает</option>
                 </select>
-                <select aria-label="Сортировка" value={`${sortBy}:${sortDirection}`} onChange={(e) => { const [field, direction] = e.target.value.split(":"); setSortBy(field); setSortDirection(direction); }}>
+                <select
+                  aria-label="Сортировка"
+                  value={`${sortBy}:${sortDirection}`}
+                  onChange={(e) => {
+                    const [field, direction] = e.target.value.split(":");
+                    setSortBy(field);
+                    setSortDirection(direction);
+                  }}
+                >
                   <option value="inventory:asc">Сначала по инв. номеру</option>
-                  <option value="inventory:desc">По инв. номеру: наоборот</option>
+                  <option value="inventory:desc">
+                    По инв. номеру: наоборот
+                  </option>
                   <option value="model:asc">По модели</option>
                   <option value="location:asc">По расположению</option>
                   <option value="status:asc">По состоянию</option>
@@ -735,25 +949,54 @@ function App() {
               </div>
             </div>
 
-            {cartridgeFocusId !== null && (() => {
-              const focusCartridge = data.cartridges.find((c) => Number(c.id) === Number(cartridgeFocusId));
-              return (
-                <div className="cartridge-focus-banner">
-                  <div>
-                    <b>Подбор по расходнику: {focusCartridge?.name || focusCartridge?.model || "картридж"}</b>
-                    <span>{focusCartridge?.article_number || "Артикул не указан"} · показаны принтеры с установленным картриджем и модели, для которых он указан совместимым</span>
+            {cartridgeFocusId !== null &&
+              (() => {
+                const focusCartridge = data.cartridges.find(
+                  (c) => Number(c.id) === Number(cartridgeFocusId),
+                );
+                return (
+                  <div className="cartridge-focus-banner">
+                    <div>
+                      <b>
+                        Подбор по расходнику:{" "}
+                        {focusCartridge?.name ||
+                          focusCartridge?.model ||
+                          "картридж"}
+                      </b>
+                      <span>
+                        {focusCartridge?.article_number || "Артикул не указан"}{" "}
+                        · показаны принтеры с установленным картриджем и модели,
+                        для которых он указан совместимым
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      onClick={() => setCartridgeFocusId(null)}
+                    >
+                      <X size={14} />
+                      Сбросить
+                    </button>
                   </div>
-                  <button type="button" className="secondary-btn" onClick={() => setCartridgeFocusId(null)}><X size={14} />Сбросить</button>
-                </div>
-              );
-            })()}
+                );
+              })()}
 
             {selectedPrinter && (
-              <section className="printer-compat-panel" aria-label="Поиск похожих принтеров">
+              <section
+                className="printer-compat-panel"
+                aria-label="Поиск похожих принтеров"
+              >
                 <div className="printer-compat-heading">
                   <div>
-                    <div className="eyebrow">{hasSelectedCartridge ? "ПОИСК ПО КАРТРИДЖУ" : "ПОИСК ПО МОДЕЛИ ПРИНТЕРА"}</div>
-                    <h3>{selectedPrinterDisplayName || "Принтер без указанной модели"}</h3>
+                    <div className="eyebrow">
+                      {hasSelectedCartridge
+                        ? "ПОИСК ПО КАРТРИДЖУ"
+                        : "ПОИСК ПО МОДЕЛИ ПРИНТЕРА"}
+                    </div>
+                    <h3>
+                      {selectedPrinterDisplayName ||
+                        "Принтер без указанной модели"}
+                    </h3>
                     <p>
                       {selectedInstalledCartridgeLabel
                         ? `Установлен: ${selectedInstalledCartridgeLabel}. Сначала ищем устройства с тем же картриджем, затем — с подтверждённо совместимыми расходниками.`
@@ -762,62 +1005,130 @@ function App() {
                           : "Картридж и модель принтера не указаны. Добавьте модель в карточку устройства, чтобы найти такие же принтеры."}
                     </p>
                   </div>
-                  <button type="button" className="icon-btn" title="Снять выделение" onClick={() => setSelectedPrinterId(null)}><X size={17} /></button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    title="Снять выделение"
+                    onClick={() => setSelectedPrinterId(null)}
+                  >
+                    <X size={17} />
+                  </button>
                 </div>
 
                 {compatibilitySearchLoading ? (
-                  <div className="compat-search-loading" role="status" aria-live="polite">
-                    <div className="compat-search-loader" aria-hidden="true"><Search size={20} strokeWidth={2.2} /></div>
+                  <div
+                    className="compat-search-loading"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <div className="compat-search-loader" aria-hidden="true">
+                      <Search size={20} strokeWidth={2.2} />
+                    </div>
                     <div className="compat-search-copy">
                       <strong>Ищем похожие принтеры</strong>
-                      <span>{hasSelectedCartridge ? "Сверяем картриджи и подтверждённую совместимость…" : "Ищем устройства с такой же моделью…"}</span>
+                      <span>
+                        {hasSelectedCartridge
+                          ? "Сверяем картриджи и подтверждённую совместимость…"
+                          : "Ищем устройства с такой же моделью…"}
+                      </span>
                     </div>
-                    <div className="compat-search-progress" aria-hidden="true"><span /></div>
+                    <div className="compat-search-progress" aria-hidden="true">
+                      <span />
+                    </div>
                   </div>
                 ) : hasSelectedCartridge ? (
                   <>
                     <div className="printer-compat-counts">
-                      <div><strong>{sameCartridgePrinterIds.size}</strong><span>других принтеров с тем же картриджем</span></div>
+                      <div>
+                        <strong>{sameCartridgePrinterIds.size}</strong>
+                        <span>других принтеров с тем же картриджем</span>
+                      </div>
                     </div>
                     {selectedCompatibleCartridges.length > 0 ? (
                       <div className="printer-compat-cartridges">
-                        <span className="compat-list-label">Картриджи, подтверждённые для этой модели</span>
-                        {selectedCompatibleCartridges.map(({ link, cartridge: item }) => (
-                          <span className={"compat-cartridge-chip " + (link.kind === "ALTERNATIVE" ? "is-alternative" : "is-exact")} key={item.id}>
-                            <b>{item.article_number || item.model}</b>
-                            <small>{item.name || item.model}{link.kind === "ALTERNATIVE" ? " · альтернатива" : " · точная совместимость"}</small>
-                            {link.compatibility_source && <a href={link.compatibility_source} target="_blank" rel="noreferrer" title="Источник совместимости">Источник</a>}
-                          </span>
-                        ))}
+                        <span className="compat-list-label">
+                          Картриджи, подтверждённые для этой модели
+                        </span>
+                        {selectedCompatibleCartridges.map(
+                          ({ link, cartridge: item }) => (
+                            <span
+                              className={
+                                "compat-cartridge-chip " +
+                                (link.kind === "ALTERNATIVE"
+                                  ? "is-alternative"
+                                  : "is-exact")
+                              }
+                              key={item.id}
+                            >
+                              <b>{item.article_number || item.model}</b>
+                              <small>
+                                {item.name || item.model}
+                                {link.kind === "ALTERNATIVE"
+                                  ? " · альтернатива"
+                                  : " · точная совместимость"}
+                              </small>
+                              {link.compatibility_source && (
+                                <a
+                                  href={link.compatibility_source}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title="Источник совместимости"
+                                >
+                                  Источник
+                                </a>
+                              )}
+                            </span>
+                          ),
+                        )}
                       </div>
                     ) : (
                       <div className="printer-compat-empty">
-                        Для этой модели пока нет подтверждённого списка совместимых картриджей. Поиск других устройств по установленному картриджу всё равно выполнен.
+                        Для этой модели пока нет подтверждённого списка
+                        совместимых картриджей. Поиск других устройств по
+                        установленному картриджу всё равно выполнен.
                       </div>
                     )}
                     <div className="printer-compat-legend">
-                      <span><i className="is-same" /> Тот же картридж</span>
-                      <span><i className="is-compatible" /> Подтверждённо совместимый картридж</span>
+                      <span>
+                        <i className="is-same" /> Тот же картридж
+                      </span>
+                      <span>
+                        <i className="is-compatible" /> Подтверждённо
+                        совместимый картридж
+                      </span>
                     </div>
-                    {sameCartridgePrinterIds.size === 0 && compatibleCartridgePrinterIds.size === 0 && (
-                      <div className="printer-compat-empty">Других принтеров с таким же или совместимым картриджем в базе пока нет.</div>
-                    )}
+                    {sameCartridgePrinterIds.size === 0 &&
+                      compatibleCartridgePrinterIds.size === 0 && (
+                        <div className="printer-compat-empty">
+                          Других принтеров с таким же или совместимым картриджем
+                          в базе пока нет.
+                        </div>
+                      )}
                   </>
                 ) : selectedPrinterModel ? (
                   <>
                     <div className="printer-compat-counts">
-                      <div><strong>{sameModelPrinterIds.size}</strong><span>других принтеров с такой же моделью</span></div>
+                      <div>
+                        <strong>{sameModelPrinterIds.size}</strong>
+                        <span>других принтеров с такой же моделью</span>
+                      </div>
                     </div>
                     <div className="printer-compat-legend">
-                      <span><i className="is-same-model" /> Точное совпадение модели из справочника</span>
+                      <span>
+                        <i className="is-same-model" /> Точное совпадение модели
+                        из справочника
+                      </span>
                     </div>
                     {sameModelPrinterIds.size === 0 && (
-                      <div className="printer-compat-empty">Других устройств этой модели в базе пока нет.</div>
+                      <div className="printer-compat-empty">
+                        Других устройств этой модели в базе пока нет.
+                      </div>
                     )}
                   </>
                 ) : (
                   <div className="printer-compat-empty">
-                    Чтобы выполнить поиск по модели, сначала выберите модель принтера в карточке устройства.
+                    Чтобы выполнить поиск по модели, сначала выберите модель
+                    принтера в карточке устройства.
                   </div>
                 )}
               </section>
@@ -834,51 +1145,134 @@ function App() {
               {filteredPrinters.map((p) => {
                 const location = getPrinterLocation(p);
                 const status = p.status || "Не указано";
-                const statusClass = status === "Работает" ? "is-working" : status === "Не работает" ? "is-broken" : "is-attention";
+                const statusClass =
+                  status === "Работает"
+                    ? "is-working"
+                    : status === "Не работает"
+                      ? "is-broken"
+                      : "is-attention";
                 return (
                   <div
-                    className={"table-row printer-table-row" + (Number(selectedPrinterId) === Number(p.id) ? " is-selected" : sameCartridgePrinterIds.has(Number(p.id)) ? " is-same-cartridge" : compatibleCartridgePrinterIds.has(Number(p.id)) ? " is-compatible-cartridge" : sameModelPrinterIds.has(Number(p.id)) ? " is-same-model" : "")}
+                    className={
+                      "table-row printer-table-row" +
+                      (Number(selectedPrinterId) === Number(p.id)
+                        ? " is-selected"
+                        : sameCartridgePrinterIds.has(Number(p.id))
+                          ? " is-same-cartridge"
+                          : compatibleCartridgePrinterIds.has(Number(p.id))
+                            ? " is-compatible-cartridge"
+                            : sameModelPrinterIds.has(Number(p.id))
+                              ? " is-same-model"
+                              : "")
+                    }
                     key={p.id}
-                    onClick={() => setSelectedPrinterId((current) => Number(current) === Number(p.id) ? null : Number(p.id))}
-                    onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedPrinterId((current) => Number(current) === Number(p.id) ? null : Number(p.id)); } }}
+                    onClick={() =>
+                      setSelectedPrinterId((current) =>
+                        Number(current) === Number(p.id) ? null : Number(p.id),
+                      )
+                    }
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedPrinterId((current) =>
+                          Number(current) === Number(p.id)
+                            ? null
+                            : Number(p.id),
+                        );
+                      }
+                    }}
                     tabIndex={0}
                     role="button"
                     aria-pressed={Number(selectedPrinterId) === Number(p.id)}
                     title="Нажмите, чтобы найти похожие принтеры по картриджу или модели"
                   >
                     <div className="printer-inventory-cell">
-                      <div className="printer-icon"><Printer size={17} /></div>
-                      <div><b>{p.brand || "Производитель не указан"} {p.model_name || "Модель не указана"}</b><small>{p.responsible || "Ответственный не указан"}</small></div>
+                      <div className="printer-icon">
+                        <Printer size={17} />
+                      </div>
+                      <div>
+                        <b>
+                          {p.brand || "Производитель не указан"}{" "}
+                          {p.model_name || "Модель не указана"}
+                        </b>
+                        <small>
+                          {p.responsible || "Ответственный не указан"}
+                        </small>
+                      </div>
                     </div>
                     <div className="printer-location-detail">
-                      {location ? <>
-                        <div><MapPin size={14} /><b>{location.primary}</b></div>
-                        <small>{location.secondary}</small>
-                      </> : <>
-                        <div><MapPin size={14} /><b>Не назначено</b></div>
-                        <small>Помещение не выбрано</small>
-                      </>}
+                      {location ? (
+                        <>
+                          <div>
+                            <MapPin size={14} />
+                            <b>{location.primary}</b>
+                          </div>
+                          <small>{location.secondary}</small>
+                        </>
+                      ) : (
+                        <>
+                          <div>
+                            <MapPin size={14} />
+                            <b>Не назначено</b>
+                          </div>
+                          <small>Помещение не выбрано</small>
+                        </>
+                      )}
                     </div>
                     <div className="printer-cartridge-cell">
                       <Package size={15} />
                       <span>
                         {p.cartridge_name || "Не установлен"}
-                        {p.cartridge_article_number && <small>{p.cartridge_article_number}</small>}
+                        {p.cartridge_article_number && (
+                          <small>{p.cartridge_article_number}</small>
+                        )}
                       </span>
                     </div>
-                    <div><span className={`printer-status-chip ${statusClass}`}>{status}</span></div>
+                    <div>
+                      <span className={`printer-status-chip ${statusClass}`}>
+                        {status}
+                      </span>
+                    </div>
                     <div className="row-actions printer-row-actions">
-                      <button title={p.room_id ? "Показать на карте" : "Назначить помещение"} onClick={(e) => {
-                        e.stopPropagation();
-                        if (p.room_id) jump(p);
-                        else { setEditing(p); setModal("printer"); }
-                      }}>
-                        {p.room_id ? <MapIcon size={16} /> : <MapPin size={16} />}
+                      <button
+                        title={
+                          p.room_id
+                            ? "Показать на карте"
+                            : "Назначить помещение"
+                        }
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (p.room_id) jump(p);
+                          else {
+                            setEditing(p);
+                            setModal("printer");
+                          }
+                        }}
+                      >
+                        {p.room_id ? (
+                          <MapIcon size={16} />
+                        ) : (
+                          <MapPin size={16} />
+                        )}
                       </button>
-                      <button title="Изменить" onClick={(e) => { e.stopPropagation(); setEditing(p); setModal("printer"); }}>
+                      <button
+                        title="Изменить"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditing(p);
+                          setModal("printer");
+                        }}
+                      >
                         <Edit2 size={15} />
                       </button>
-                      <button title="Удалить" onClick={(e) => { e.stopPropagation(); remove("printers", p); }}>
+                      <button
+                        title="Удалить"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          remove("printers", p);
+                        }}
+                      >
                         <Trash2 size={15} />
                       </button>
                     </div>
@@ -888,12 +1282,34 @@ function App() {
               {filteredPrinters.length === 0 && (
                 <div className="empty-state printers-empty-state">
                   <Printer size={28} />
-                  <h3>{printerCounts.total === 0 ? "Список пока пуст" : "Ничего не найдено"}</h3>
-                  <p>{printerCounts.total === 0 ? "Добавьте первый принтер — после этого он появится здесь и на карте помещения." : "Измените поисковый запрос или сбросьте фильтры."}</p>
+                  <h3>
+                    {printerCounts.total === 0
+                      ? "Список пока пуст"
+                      : "Ничего не найдено"}
+                  </h3>
+                  <p>
+                    {printerCounts.total === 0
+                      ? "Добавьте первый принтер — после этого он появится здесь и на карте помещения."
+                      : "Измените поисковый запрос или сбросьте фильтры."}
+                  </p>
                   {printerCounts.total === 0 ? (
-                    <button className="primary-btn" onClick={() => { setEditing(null); setModal("printer"); }}><Plus size={15} />Добавить принтер</button>
+                    <button
+                      className="primary-btn"
+                      onClick={() => {
+                        setEditing(null);
+                        setModal("printer");
+                      }}
+                    >
+                      <Plus size={15} />
+                      Добавить принтер
+                    </button>
                   ) : (
-                    <button className="secondary-btn" onClick={resetPrinterFilters}>Сбросить фильтры</button>
+                    <button
+                      className="secondary-btn"
+                      onClick={resetPrinterFilters}
+                    >
+                      Сбросить фильтры
+                    </button>
                   )}
                 </div>
               )}
@@ -902,7 +1318,13 @@ function App() {
 
           <details className="printer-support-tools">
             <summary>
-              <div><b>Справочник моделей и настройки</b><span>{data.models.length} моделей · база совместимых расходников · импорт, экспорт и резервная копия</span></div>
+              <div>
+                <b>Справочник моделей и настройки</b>
+                <span>
+                  {data.models.length} моделей · база совместимых расходников ·
+                  импорт, экспорт и резервная копия
+                </span>
+              </div>
               <ChevronDown size={18} />
             </summary>
             <div className="printer-support-content">
@@ -911,13 +1333,18 @@ function App() {
                 cartridges={data.cartridges}
                 onRefresh={refresh}
                 notify={say}
-                onEditModel={(m) => { setEditing(m); setModal("model"); }}
+                onEditModel={(m) => {
+                  setEditing(m);
+                  setModal("model");
+                }}
                 onFindCartridge={(id) => {
                   requestPrintersAccess();
                   setQuery("");
                   setSelectedPrinterId(null);
                   setCartridgeFocusId(Number(id));
-                  say("Показываю устройства с этим картриджем и модели, для которых он подходит");
+                  say(
+                    "Показываю устройства с этим картриджем и модели, для которых он подходит",
+                  );
                 }}
               />
               <div className="models-strip">
@@ -925,23 +1352,74 @@ function App() {
                   <div className="eyebrow">СПРАВОЧНИК</div>
                   <b>Модели принтеров</b>
                   <span>{data.models.length} моделей</span>
-                  <input className="model-catalog-search" value={modelQuery} onChange={(e) => setModelQuery(e.target.value)} placeholder="Поиск модели" />
+                  <input
+                    className="model-catalog-search"
+                    value={modelQuery}
+                    onChange={(e) => setModelQuery(e.target.value)}
+                    placeholder="Поиск модели"
+                  />
                 </div>
-                <button className="secondary-btn" onClick={() => { setEditing(null); setModal("model"); }}><Plus size={15} />Добавить модель</button>
+                <button
+                  className="secondary-btn"
+                  onClick={() => {
+                    setEditing(null);
+                    setModal("model");
+                  }}
+                >
+                  <Plus size={15} />
+                  Добавить модель
+                </button>
                 {data.models.length > 0 && (
                   <div className="model-list">
                     {data.models
-                      .filter((m) => [m.brand, m.model, m.aliases, m.notes].filter(Boolean).join(" ").toLocaleLowerCase("ru").includes(modelQuery.toLocaleLowerCase("ru")))
+                      .filter((m) =>
+                        [m.brand, m.model, m.aliases, m.notes]
+                          .filter(Boolean)
+                          .join(" ")
+                          .toLocaleLowerCase("ru")
+                          .includes(modelQuery.toLocaleLowerCase("ru")),
+                      )
                       .map((m) => (
                         <div key={m.id}>
-                          <span>{m.brand} {m.model}<small>{m.notes || ""} · {data.printers.filter((p) => p.model_id === m.id).length} устройств · {data.compatibility
-                            .filter((c) => c.printer_model_id === m.id)
-                            .map((c) => {
-                              const linkedCartridge = data.cartridges.find((x) => x.id === c.cartridge_id);
-                              return linkedCartridge?.name || linkedCartridge?.model;
-                            }).filter(Boolean).join(", ") || "без совместимых картриджей"}</small></span>
-                          <button title="Изменить" onClick={() => { setEditing(m); setModal("model"); }}><Edit2 size={13} /></button>
-                          <button title="Удалить" onClick={() => remove("models", m)}><Trash2 size={13} /></button>
+                          <span>
+                            {m.brand} {m.model}
+                            <small>
+                              {m.notes || ""} ·{" "}
+                              {
+                                data.printers.filter((p) => p.model_id === m.id)
+                                  .length
+                              }{" "}
+                              устройств ·{" "}
+                              {data.compatibility
+                                .filter((c) => c.printer_model_id === m.id)
+                                .map((c) => {
+                                  const linkedCartridge = data.cartridges.find(
+                                    (x) => x.id === c.cartridge_id,
+                                  );
+                                  return (
+                                    linkedCartridge?.name ||
+                                    linkedCartridge?.model
+                                  );
+                                })
+                                .filter(Boolean)
+                                .join(", ") || "без совместимых картриджей"}
+                            </small>
+                          </span>
+                          <button
+                            title="Изменить"
+                            onClick={() => {
+                              setEditing(m);
+                              setModal("model");
+                            }}
+                          >
+                            <Edit2 size={13} />
+                          </button>
+                          <button
+                            title="Удалить"
+                            onClick={() => remove("models", m)}
+                          >
+                            <Trash2 size={13} />
+                          </button>
                         </div>
                       ))}
                   </div>
@@ -1036,7 +1514,7 @@ function App() {
                       {data.rooms.map((r) => (
                         <option key={r.id} value={r.id}>
                           Корпус {r.building_id} · этаж {r.floor_number} ·{" "}
-{getPlanDisplayNumber(r.map_key, r.number)}
+                          {getPlanDisplayNumber(r.map_key, r.number)}
                         </option>
                       ))}
                     </select>
@@ -1192,7 +1670,9 @@ function App() {
                   Отображаемый номер помещения
                   <input
                     name="displayNumber"
-                    defaultValue={String(editing?.display_number ?? editing?.number ?? "")}
+                    defaultValue={String(
+                      editing?.display_number ?? editing?.number ?? "",
+                    )}
                     placeholder="Например, 125"
                     required
                   />
@@ -1241,19 +1721,29 @@ function App() {
             aria-describedby="confirm-dialog-message"
           >
             <div className="confirm-dialog-mark">
-              {confirmation.destructive ? <AlertCircle size={21} /> : <Check size={21} />}
+              {confirmation.destructive ? (
+                <AlertCircle size={21} />
+              ) : (
+                <Check size={21} />
+              )}
             </div>
             <div className="confirm-dialog-copy">
               <h2 id="confirm-dialog-title">{confirmation.title}</h2>
               <p id="confirm-dialog-message">{confirmation.message}</p>
             </div>
             <div className="modal-actions">
-              <button type="button" className="secondary-btn" onClick={() => settleConfirmation(false)}>
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => settleConfirmation(false)}
+              >
                 Отмена
               </button>
               <button
                 type="button"
-                className={confirmation.destructive ? "danger-btn" : "primary-btn"}
+                className={
+                  confirmation.destructive ? "danger-btn" : "primary-btn"
+                }
                 onClick={() => settleConfirmation(true)}
               >
                 {confirmation.confirmLabel || "Подтвердить"}
@@ -1281,14 +1771,18 @@ function App() {
               setRoomEditPasswordError("");
               setPasswordBusy(true);
               try {
-                await api("/rooms/verify-edit-password", "POST", { password: roomEditPassword });
+                await api("/rooms/verify-edit-password", "POST", {
+                  password: roomEditPassword,
+                });
                 setRoomEditPasswordOpen(false);
                 setRoomEditPassword("");
                 setEditing(pendingRoomEdit);
                 setModal("room");
                 setPendingRoomEdit(null);
               } catch (error: any) {
-                setRoomEditPasswordError(error.message || "Не удалось подтвердить пароль");
+                setRoomEditPasswordError(
+                  error.message || "Не удалось подтвердить пароль",
+                );
                 setRoomEditPassword("");
               } finally {
                 setPasswordBusy(false);
@@ -1315,10 +1809,19 @@ function App() {
                 <X size={18} />
               </button>
             </div>
-            <p className="password-explainer">Введите пароль, чтобы изменить номер или название этого помещения. После проверки откроется форма редактирования.</p>
-            <PasswordField label="Пароль" value={roomEditPassword} onChange={setRoomEditPassword} />
+            <p className="password-explainer">
+              Введите пароль, чтобы изменить номер или название этого помещения.
+              После проверки откроется форма редактирования.
+            </p>
+            <PasswordField
+              label="Пароль"
+              value={roomEditPassword}
+              onChange={setRoomEditPassword}
+            />
             {roomEditPasswordError && (
-              <p className="form-error" role="alert">{roomEditPasswordError}</p>
+              <p className="form-error" role="alert">
+                {roomEditPasswordError}
+              </p>
             )}
             <div className="modal-actions">
               <button
@@ -1334,7 +1837,11 @@ function App() {
               >
                 Отмена
               </button>
-              <button className="primary-btn" type="submit" disabled={passwordBusy}>
+              <button
+                className="primary-btn"
+                type="submit"
+                disabled={passwordBusy}
+              >
                 <Check size={15} />
                 {passwordBusy ? "Проверяем…" : "Подтвердить"}
               </button>
@@ -1361,7 +1868,9 @@ function App() {
               setPrinterPasswordError("");
               setPasswordBusy(true);
               try {
-                await api("/printers/verify-add-password", "POST", { password: printerPassword });
+                await api("/printers/verify-add-password", "POST", {
+                  password: printerPassword,
+                });
                 setPrinterPasswordOpen(false);
                 setPrinterPassword("");
                 setRoom(pendingPrinterRoom);
@@ -1369,7 +1878,9 @@ function App() {
                 setModal("printer");
                 setPendingPrinterRoom(null);
               } catch (error: any) {
-                setPrinterPasswordError(error.message || "Не удалось подтвердить пароль");
+                setPrinterPasswordError(
+                  error.message || "Не удалось подтвердить пароль",
+                );
                 setPrinterPassword("");
               } finally {
                 setPasswordBusy(false);
@@ -1396,10 +1907,19 @@ function App() {
                 <X size={18} />
               </button>
             </div>
-            <p className="password-explainer">Пароль разрешает добавление устройства. После проверки откроется карточка принтера, а выбранное помещение сохранится автоматически.</p>
-            <PasswordField label="Пароль" value={printerPassword} onChange={setPrinterPassword} />
+            <p className="password-explainer">
+              Пароль разрешает добавление устройства. После проверки откроется
+              карточка принтера, а выбранное помещение сохранится автоматически.
+            </p>
+            <PasswordField
+              label="Пароль"
+              value={printerPassword}
+              onChange={setPrinterPassword}
+            />
             {printerPasswordError && (
-              <p className="form-error" role="alert">{printerPasswordError}</p>
+              <p className="form-error" role="alert">
+                {printerPasswordError}
+              </p>
             )}
             <div className="modal-actions">
               <button
@@ -1415,7 +1935,11 @@ function App() {
               >
                 Отмена
               </button>
-              <button className="primary-btn" type="submit" disabled={passwordBusy}>
+              <button
+                className="primary-btn"
+                type="submit"
+                disabled={passwordBusy}
+              >
                 <Check size={15} />
                 {passwordBusy ? "Проверяем…" : "Подтвердить"}
               </button>
@@ -1441,7 +1965,9 @@ function App() {
               setPrintersTabPasswordError("");
               setPasswordBusy(true);
               try {
-                await api("/printers/verify-management-password", "POST", { password: printersTabPassword });
+                await api("/printers/verify-management-password", "POST", {
+                  password: printersTabPassword,
+                });
                 setPrintersAccessGranted(true);
                 setPrintersTabPasswordOpen(false);
                 setPrintersTabPassword("");
@@ -1451,7 +1977,9 @@ function App() {
                 setSelectedPrinterId(null);
                 setCartridgeFocusId(null);
               } catch (error: any) {
-                setPrintersTabPasswordError(error.message || "Не удалось подтвердить пароль");
+                setPrintersTabPasswordError(
+                  error.message || "Не удалось подтвердить пароль",
+                );
                 setPrintersTabPassword("");
               } finally {
                 setPasswordBusy(false);
@@ -1467,26 +1995,48 @@ function App() {
                 type="button"
                 className="icon-btn"
                 disabled={passwordBusy}
-                onClick={() => { setPrintersTabPasswordOpen(false); setPrintersTabPassword(""); setPrintersTabPasswordError(""); }}
+                onClick={() => {
+                  setPrintersTabPasswordOpen(false);
+                  setPrintersTabPassword("");
+                  setPrintersTabPasswordError("");
+                }}
                 aria-label="Закрыть"
               >
                 <X size={18} />
               </button>
             </div>
-            <p className="password-explainer">После проверки пароля откроется список принтеров и инструменты управления оборудованием.</p>
-            <PasswordField label="Пароль управления" value={printersTabPassword} onChange={setPrintersTabPassword} placeholder="Введите пароль управления" />
+            <p className="password-explainer">
+              После проверки пароля откроется список принтеров и инструменты
+              управления оборудованием.
+            </p>
+            <PasswordField
+              label="Пароль управления"
+              value={printersTabPassword}
+              onChange={setPrintersTabPassword}
+              placeholder="Введите пароль управления"
+            />
             {printersTabPasswordError && (
-              <p className="form-error" role="alert">{printersTabPasswordError}</p>
+              <p className="form-error" role="alert">
+                {printersTabPasswordError}
+              </p>
             )}
             <div className="modal-actions">
               <button
                 type="button"
                 className="secondary-btn"
-                onClick={() => { setPrintersTabPasswordOpen(false); setPrintersTabPassword(""); setPrintersTabPasswordError(""); }}
+                onClick={() => {
+                  setPrintersTabPasswordOpen(false);
+                  setPrintersTabPassword("");
+                  setPrintersTabPasswordError("");
+                }}
               >
                 Отмена
               </button>
-              <button className="primary-btn" type="submit" disabled={passwordBusy}>
+              <button
+                className="primary-btn"
+                type="submit"
+                disabled={passwordBusy}
+              >
                 <Check size={15} />
                 {passwordBusy ? "Проверяем…" : "Подтвердить"}
               </button>
@@ -1512,13 +2062,17 @@ function App() {
               setMapPasswordError("");
               setPasswordBusy(true);
               try {
-                await api("/map/verify-password", "POST", { password: mapPassword });
+                await api("/map/verify-password", "POST", {
+                  password: mapPassword,
+                });
                 setEditMode(true);
                 setMapPasswordOpen(false);
                 setMapPassword("");
                 say("Управление картой включено");
               } catch (error: any) {
-                setMapPasswordError(error.message || "Не удалось подтвердить пароль");
+                setMapPasswordError(
+                  error.message || "Не удалось подтвердить пароль",
+                );
                 setMapPassword("");
               } finally {
                 setPasswordBusy(false);
@@ -1534,26 +2088,47 @@ function App() {
                 type="button"
                 className="icon-btn"
                 disabled={passwordBusy}
-                onClick={() => { setMapPasswordOpen(false); setMapPassword(""); setMapPasswordError(""); }}
+                onClick={() => {
+                  setMapPasswordOpen(false);
+                  setMapPassword("");
+                  setMapPasswordError("");
+                }}
                 aria-label="Закрыть"
               >
                 <X size={18} />
               </button>
             </div>
-            <p className="password-explainer">Пароль включит режим управления картой: вы сможете редактировать помещения и их доступность для размещения принтеров.</p>
-            <PasswordField label="Пароль" value={mapPassword} onChange={setMapPassword} />
+            <p className="password-explainer">
+              Пароль включит режим управления картой: вы сможете редактировать
+              помещения и их доступность для размещения принтеров.
+            </p>
+            <PasswordField
+              label="Пароль"
+              value={mapPassword}
+              onChange={setMapPassword}
+            />
             {mapPasswordError && (
-              <p className="form-error" role="alert">{mapPasswordError}</p>
+              <p className="form-error" role="alert">
+                {mapPasswordError}
+              </p>
             )}
             <div className="modal-actions">
               <button
                 type="button"
                 className="secondary-btn"
-                onClick={() => { setMapPasswordOpen(false); setMapPassword(""); setMapPasswordError(""); }}
+                onClick={() => {
+                  setMapPasswordOpen(false);
+                  setMapPassword("");
+                  setMapPasswordError("");
+                }}
               >
                 Отмена
               </button>
-              <button className="primary-btn" type="submit" disabled={passwordBusy}>
+              <button
+                className="primary-btn"
+                type="submit"
+                disabled={passwordBusy}
+              >
                 <Check size={15} />
                 {passwordBusy ? "Проверяем…" : "Подтвердить"}
               </button>
