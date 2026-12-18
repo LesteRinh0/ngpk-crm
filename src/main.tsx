@@ -26,6 +26,9 @@ import {
   Eye,
   EyeOff,
   ClipboardList,
+  Users,
+  LogOut,
+  UserPlus,
 } from "lucide-react";
 import "./style.css";
 import { MapView } from "./MapView";
@@ -60,21 +63,33 @@ type ActivityEntry = {
   created_at: string;
 };
 
-const DISPLAY_NAME_STORAGE_KEY = "ngpk-crm-activity-name-v1";
+const AUTH_USERNAME_STORAGE_KEY = "ngpk-crm-auth-username-v1";
 
-function readSavedDisplayName(): string {
+type AuthUser = {
+  id: string;
+  username: string;
+  displayName: string;
+  role: "editor" | "owner";
+};
+
+type StaffEntry = {
+  id: string;
+  username: string;
+  display_name: string;
+  role: "editor" | "owner";
+  is_active: boolean;
+  created_at?: string;
+};
+
+function readSavedUsername(): string {
   try {
-    return window.localStorage.getItem(DISPLAY_NAME_STORAGE_KEY) || "";
+    return window.localStorage.getItem(AUTH_USERNAME_STORAGE_KEY) || "";
   } catch {
     return "";
   }
 }
 
-function normalizeDisplayName(value: string): string {
-  return value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 48);
-}
-
-function ActivityNameField({
+function AccountUsernameField({
   value,
   onChange,
 }: {
@@ -83,15 +98,15 @@ function ActivityNameField({
 }) {
   return (
     <label className="activity-name-field">
-      <span>ФИО</span>
+      <span>Логин</span>
       <input
         className="activity-name-input"
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Например, Иванов Иван Иванович"
-        autoComplete="name"
-        maxLength={48}
+        placeholder="Например, ivanov"
+        autoComplete="username"
+        maxLength={32}
         required
       />
     </label>
@@ -300,7 +315,30 @@ type ConfirmationOptions = {
 
 function App() {
   const [initialMapLocation] = useState(readSavedMapLocation);
-  const [actorName, setActorName] = useState(readSavedDisplayName);
+  const [loginUsername, setLoginUsername] = useState(readSavedUsername);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authSetupRequired, setAuthSetupRequired] = useState(false);
+  const [accountLoginOpen, setAccountLoginOpen] = useState(false);
+  const [accountLoginPassword, setAccountLoginPassword] = useState("");
+  const [accountLoginError, setAccountLoginError] = useState("");
+  const [bootstrapAdminPassword, setBootstrapAdminPassword] = useState("");
+  const [bootstrapUsername, setBootstrapUsername] = useState("");
+  const [bootstrapDisplayName, setBootstrapDisplayName] = useState("");
+  const [bootstrapPassword, setBootstrapPassword] = useState("");
+  const [bootstrapBusy, setBootstrapBusy] = useState(false);
+  const [bootstrapError, setBootstrapError] = useState("");
+  const [staffRows, setStaffRows] = useState<StaffEntry[]>([]);
+  const [staffLoading, setStaffLoading] = useState(false);
+  const [staffError, setStaffError] = useState("");
+  const [staffFormOpen, setStaffFormOpen] = useState(false);
+  const [staffEditingId, setStaffEditingId] = useState<string | null>(null);
+  const [staffUsername, setStaffUsername] = useState("");
+  const [staffDisplayName, setStaffDisplayName] = useState("");
+  const [staffPassword, setStaffPassword] = useState("");
+  const [staffRole, setStaffRole] = useState<"editor" | "owner">("editor");
+  const [staffActive, setStaffActive] = useState(true);
+  const [staffSaving, setStaffSaving] = useState(false);
   const [activityRows, setActivityRows] = useState<ActivityEntry[]>([]);
   const [activityTotal, setActivityTotal] = useState(0);
   const [activityLoading, setActivityLoading] = useState(false);
@@ -365,6 +403,24 @@ function App() {
   };
   useEffect(() => {
     refresh().catch((e) => setToast(e.message));
+    let active = true;
+    Promise.all([
+      api("/auth/status").catch(() => ({ setupRequired: false })),
+      api("/auth/me").catch(() => null),
+    ]).then(([status, current]) => {
+      if (!active) return;
+      setAuthSetupRequired(Boolean(status.setupRequired));
+      if (current?.user) {
+        const user = current.user as AuthUser;
+        setAuthUser(user);
+        setEditMode(true);
+        setPrintersAccessGranted(user.role === "owner");
+        setLoginUsername(user.username);
+      }
+    }).finally(() => {
+      if (active) setAuthReady(true);
+    });
+    return () => { active = false; };
   }, []);
   useEffect(() => {
     const allowed = getAvailableFloors(
@@ -472,27 +528,21 @@ function App() {
     resolve?.(approved);
   };
 
-  const loginWithName = async (path: string, password: string) => {
-    const displayName = normalizeDisplayName(actorName);
-    if (!displayName) {
-      throw new Error("Укажите ФИО для журнала.");
-    }
-    await api(path, "POST", { password, displayName });
-    setActorName(displayName);
-    if (
-      path.endsWith("/verify-edit-password") ||
-      path.endsWith("/verify-add-password")
-    ) {
-      // A new editor login replaces any previous owner session in this browser.
-      setPrintersAccessGranted(false);
-      setEditMode(false);
-    }
+  const loginWithAccount = async (password: string) => {
+    const username = loginUsername.trim().toLocaleLowerCase("ru-RU");
+    if (!username) throw new Error("Введите личный логин.");
+    const result = await api("/auth/login", "POST", { username, password });
+    const user = result.user as AuthUser;
+    setAuthUser(user);
+    setEditMode(true);
+    setPrintersAccessGranted(user.role === "owner");
+    setLoginUsername(user.username);
     try {
-      window.localStorage.setItem(DISPLAY_NAME_STORAGE_KEY, displayName);
+      window.localStorage.setItem(AUTH_USERNAME_STORAGE_KEY, user.username);
     } catch {
-      // The current session still has the name even if browser storage is unavailable.
+      // The signed session remains valid if local storage is unavailable.
     }
-    return displayName;
+    return user;
   };
   const requestPrintersAccess = () => {
     if (printersAccessGranted) {
