@@ -1296,15 +1296,7 @@ function App() {
               setRestoreRoomLabelsBusy(false);
             }
           }}
-          onEditRoom={(r) => {
-            if (Number(r.printer_placement_allowed) === 0 && !editMode) {
-              say(
-                "Это помещение закрыто для установки принтеров. Сначала откройте его через управление картой.",
-              );
-              return;
-            }
-            requestRoomEdit(r);
-          }}
+          onEditRoom={(r) => requestRoomEdit(r)}
           onTogglePlacement={async (r) => {
             const willAllow = Number(r.printer_placement_allowed) === 0;
             if (
