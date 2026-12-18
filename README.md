@@ -36,13 +36,13 @@ The Vite development server proxies `/api` requests to the PostgreSQL API on por
 
 ## Checks
 
-With the API running and the environment variables configured, open a second terminal and run:
+With the API running against a development/test Neon database, set `PG_API_TEST_OWNER_USERNAME` and `PG_API_TEST_OWNER_PASSWORD` in `.env` to an existing active owner account, then open a second terminal and run:
 
 ```powershell
 npm run test:pg:integration
 ```
 
-The integration test authenticates as editor and owner and exercises model, cartridge, compatibility, printer, history, and role-restriction endpoints. It creates temporary test records and attempts to remove them during cleanup. Run it against a development/test database where possible.
+The integration test signs in as the owner, creates a temporary editor account, tests role restrictions and model/cartridge/compatibility/printer operations, verifies the activity journal, then deactivates the temporary account. Run it against a development/test database, not production.
 
 Type check and production frontend build:
 
