@@ -57,6 +57,8 @@ type ActivityEntry = {
   before_data: Record<string, any> | null;
   after_data: Record<string, any> | null;
   request_data: Record<string, any>;
+  request_method?: string | null;
+  request_path?: string | null;
   created_at: string;
 };
 
