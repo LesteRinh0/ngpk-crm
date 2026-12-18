@@ -5,23 +5,30 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -k \"npm:server:dev\" \"npm:client:dev\"",
-    "server:dev": "tsx watch server/index.ts",
+    "server:dev": "tsx watch server/pg-index.ts",
     "client:dev": "vite --host 127.0.0.1",
     "export:corpus1-svg": "tsx scripts/export-corpus1-svg.ts",
-    "build": "tsc -b && vite build"
+    "build": "tsc -b && vite build",
+    "server:pg": "tsx watch server/pg-index.ts",
+    "server:sqlite:dev": "tsx watch server/index.ts",
+    "check:types": "tsc --noEmit",
+    "test:pg:integration": "tsx server/pg-integration-test.ts"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
-    "vite": "latest",
+    "dotenv": "^18.0.10",
+    "express": "latest",
+    "lucide-react": "latest",
+    "pg": "^8.23.1",
     "react": "latest",
     "react-dom": "latest",
-    "lucide-react": "latest",
-    "express": "latest",
-    "sql.js": "latest"
+    "sql.js": "latest",
+    "vite": "latest"
   },
   "devDependencies": {
     "@types/express": "latest",
     "@types/node": "latest",
+    "@types/pg": "^8.23.1",
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "@types/sql.js": "latest",
