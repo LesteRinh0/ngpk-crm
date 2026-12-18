@@ -54,7 +54,7 @@ type UserSession = {
 function normalizeDisplayName(value: unknown): string {
   return String(value ?? "")
     .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim()
     .slice(0, 48);
 }
