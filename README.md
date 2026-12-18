@@ -22,7 +22,7 @@ NGPK CRM is a React + Vite frontend with an Express API backed by PostgreSQL (Ne
    Copy-Item .env.example .env
    ```
 
-3. Open `.env` and set the required `DATABASE_URL`, `EDIT_PASSWORD`, and `ADMIN_PASSWORD`. `MAP_PASSWORD` may be omitted (it defaults to `ADMIN_PASSWORD`); `SESSION_SECRET` is optional but recommended as an independent random signing key. Do not commit `.env`.
+3. Open `.env` and set `DATABASE_URL` and `ADMIN_PASSWORD`. The latter is used only once to create the first owner account after the personal-account update is deployed. `SESSION_SECRET` is recommended as an independent random signing key. The old `EDIT_PASSWORD` variable is no longer used for daily sign-in. Do not commit `.env`.
 
 4. Start the API and frontend together:
 
