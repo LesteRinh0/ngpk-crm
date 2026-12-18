@@ -10942,3 +10942,125 @@ button.active:not(.status-dot),
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Activity journal compact visual refresh */
+.activity-page {
+  max-width: 1160px;
+  gap: 13px;
+}
+.activity-page-heading {
+  padding-bottom: 12px;
+}
+.activity-page-heading h1 {
+  margin: 3px 0 5px;
+  font-size: 24px;
+  letter-spacing: -0.025em;
+}
+.activity-list {
+  gap: 7px;
+}
+.activity-card {
+  padding: 10px 14px;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px #27354506;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.activity-card:hover {
+  border-color: #cbd6df;
+  box-shadow: 0 3px 10px #2735450b;
+}
+.activity-card-top {
+  gap: 8px;
+}
+.activity-actor {
+  gap: 6px;
+}
+.activity-actor strong {
+  font-size: 12px;
+}
+.activity-actor span {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #f1f4f6;
+  color: #788694;
+  font-size: 10px;
+}
+.activity-card-top time {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #f5f7f9;
+  color: #7d8995;
+  font-size: 10px;
+}
+.activity-action {
+  min-height: 19px;
+  padding: 2px 7px;
+  font-size: 9px;
+}
+.activity-summary {
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.activity-entity-id {
+  display: inline-flex;
+  margin-top: 4px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #f6f8fa;
+  color: #8793a0;
+  font-size: 9px;
+}
+.activity-changes {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px;
+  margin-top: 7px;
+}
+.activity-change {
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: #fbfcfd;
+}
+.activity-change > span {
+  margin-bottom: 3px;
+  font-size: 9px;
+}
+.activity-change > div {
+  gap: 5px;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.activity-empty {
+  min-height: 130px;
+}
+.activity-count {
+  padding: 1px 2px 8px;
+}
+@media (max-width: 760px) {
+  .activity-page {
+    padding: 16px 12px 24px;
+    gap: 10px;
+  }
+  .activity-page-heading {
+    gap: 10px;
+    padding-bottom: 10px;
+  }
+  .activity-page-heading h1 {
+    font-size: 21px;
+  }
+  .activity-card {
+    padding: 9px 10px;
+  }
+  .activity-card-top {
+    gap: 6px;
+  }
+  .activity-card-top time {
+    width: auto;
+    margin-left: auto;
+  }
+  .activity-changes {
+    grid-template-columns: 1fr;
+    margin-top: 6px;
+  }
+}
