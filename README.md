@@ -61,7 +61,11 @@ The API issues signed, HttpOnly session cookies after password verification. Edi
 
 ## Deployment note
 
-The API listens on the hosting platform's `PORT` when supplied, otherwise on `PG_API_PORT` (default `3002`). The frontend calls `/api` on its own origin; when deploying the frontend and API as separate services, configure a production rewrite/proxy from `/api` to the deployed API URL before publishing the frontend.
+The API listens on the hosting platform's `PORT` when supplied, otherwise on `PG_API_PORT` (default `3002`). The production API start command is `npm start`; locally, `npm run dev` starts the API in watch mode together with Vite. The health endpoint is `/api/health`.
+
+A Render Blueprint is provided in `render.yaml`. Add the secret environment variables in the Render dashboard when prompted.
+
+The frontend calls `/api` on its own origin; when deploying the frontend and API as separate services, configure a production rewrite/proxy from `/api` to the deployed API URL before publishing the frontend.
 
 ## Data and secrets
 
