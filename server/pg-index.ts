@@ -64,6 +64,9 @@ function clearAdminAccess(res: express.Response): void {
 }
 function isAdminProtectedRequest(req: express.Request): boolean {
   if (req.path.startsWith("/api/admin/")) return true;
+  if ((req.path === "/api/rooms" || req.path.startsWith("/api/rooms/") ||
+       req.path === "/api/map" || req.path.startsWith("/api/map/")) &&
+      req.method !== "GET" && req.method !== "HEAD") return true;
   if (req.path === "/api/printers" && req.method !== "GET" && req.method !== "HEAD") return true;
   if (req.path.startsWith("/api/printers/") && req.method !== "GET" && req.method !== "HEAD") return true;
   return false;
@@ -230,7 +233,8 @@ async function writeAccess(req: express.Request, res: express.Response, next: ex
   const path = req.path;
   if (req.method === "OPTIONS" ||
       path === "/api/printers/verify-management-password" ||
-      path === "/api/printers/verify-add-password") return next();
+      path === "/api/printers/verify-add-password" ||
+      path === "/api/map/verify-password") return next();
   if (isAdminProtectedRequest(req)) {
     if (!readAdminAccess(req)) return res.status(403).json({ error: "Требуется пароль администратора." });
     return next();
@@ -1343,6 +1347,7 @@ app.put("/api/cartridges/:id", async (req, res) => {
 for (const adminPath of [
   "/api/printers/verify-management-password",
   "/api/printers/verify-add-password",
+  "/api/map/verify-password",
 ]) {
   app.post(adminPath, (req, res) => {
     if (!passwordMatches(req.body?.password, adminPassword)) {
@@ -1361,9 +1366,6 @@ app.post("/api/auth/admin-logout", (_req, res) => {
 });
 
 app.post("/api/rooms/verify-edit-password", (_req, res) =>
-  res.status(410).json({ error: "Используйте обычный вход сотрудника." }),
-);
-app.post("/api/map/verify-password", (_req, res) =>
   res.status(410).json({ error: "Используйте обычный вход сотрудника." }),
 );
 
