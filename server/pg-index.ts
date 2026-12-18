@@ -86,17 +86,19 @@ function readSession(req: express.Request): UserSession | null {
     };
   } catch { return null; }
 }
-function issueSession(res: express.Response, role: UserRole, displayName: string): UserSession {
-  const session: UserSession = {
+function createSession(role: UserRole, displayName: string): UserSession {
+  return {
     role,
     displayName,
     sessionId: randomUUID(),
     exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
   };
+}
+
+function issueSession(res: express.Response, session: UserSession): void {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   res.setHeader("Set-Cookie",
     `${SESSION_COOKIE}=${encodeURIComponent(signSession(session))}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL_SECONDS}${secure}`);
-  return session;
 }
 function writeAccess(req: express.Request, res: express.Response, next: express.NextFunction) {
   const path = req.path;
@@ -1000,7 +1002,7 @@ async function authenticateSharedPassword(
 
   try {
     await ensureActivityTable(pool);
-    const session = issueSession(res, role, displayName);
+    const session = createSession(role, displayName);
     await writeActivity(pool, {
       session,
       action: "login",
@@ -1010,6 +1012,7 @@ async function authenticateSharedPassword(
       requestMethod: "POST",
       requestPath: req.path,
     });
+    issueSession(res, session);
     return res.json({ ok: true, role, displayName });
   } catch (error) {
     console.error("Authentication activity log failed:", error);
