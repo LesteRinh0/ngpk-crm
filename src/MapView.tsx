@@ -925,23 +925,19 @@ export function MapView({
           </label>
         </div>
         <div className="map-side-building-picker">
-          <label className="eyebrow" htmlFor="map-building-select">
-            КОРПУС
-          </label>
-          <div className="map-side-building-control">
-            <select
-              id="map-building-select"
-              aria-label="Выбрать корпус"
-              value={building}
-              onChange={(e) => changeBuilding(e.target.value)}
-            >
-              {data.buildings.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={15} />
+          <div className="eyebrow map-building-eyebrow">КОРПУС</div>
+          <div className="floor-pills map-building-pills" aria-label="Выбрать корпус">
+            {data.buildings.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                className={building === Number(b.id) ? "active" : ""}
+                aria-pressed={building === Number(b.id)}
+                onClick={() => changeBuilding(String(b.id))}
+              >
+                {b.name}
+              </button>
+            ))}
           </div>
         </div>
         <div className="map-side-head">

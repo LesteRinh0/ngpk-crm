@@ -10652,15 +10652,15 @@ button.active:not(.status-dot),
 }
 
 
-/* Building selector is shared with the left-side building/section navigation. */
+/* Building selector uses the same pill controls as building sections. */
 .map-side-building-picker {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 17px 16px 13px;
+  gap: 0;
+  padding: 17px 16px 7px;
   border-bottom: 1px solid #dbe1e7;
 }
-.map-side-building-picker > .eyebrow {
+.map-side-building-picker > .map-building-eyebrow {
   display: block;
   margin: 0;
   color: #758191 !important;
@@ -10668,50 +10668,36 @@ button.active:not(.status-dot),
   font-weight: 700;
   letter-spacing: 0.11em;
 }
-.map-side-building-control {
-  position: relative;
-  display: flex;
-  align-items: center;
+.map-side-building-picker .map-building-pills {
+  margin-top: 8px;
+  margin-bottom: 0;
 }
-.map-side-building-control select {
-  appearance: none;
-  width: 100%;
-  min-width: 0;
-  height: 39px;
-  padding: 0 34px 0 12px;
-  border: 1px solid #cfd7df;
-  border-radius: 9px;
-  background: #f8fafb;
-  color: #263545;
-  font: 700 14px/1.2 Inter, "Segoe UI", sans-serif;
-  cursor: pointer;
-}
-.map-side-building-control > svg {
-  position: absolute;
-  right: 10px;
-  color: #748191;
-  pointer-events: none;
-}
-.map-side-building-control select:focus-visible {
-  outline: 2px solid #9aafc1;
-  outline-offset: 2px;
+.map-side-building-picker .map-building-pills button {
+  min-height: 34px;
 }
 
-/* Phone layout: keep the moved building selector visible above the collapsed room sheet. */
+/* Phone layout: keep the building pills visible above the collapsed room sheet. */
 @media (max-width: 760px) {
   .map-side-building-picker {
     display: flex !important;
-    padding: 8px 13px 9px;
-    gap: 5px;
+    padding: 8px 13px 8px;
+    gap: 0;
     background: #fff;
     border-bottom: 1px solid #e0e6ec;
   }
-  .map-side-building-picker > .eyebrow {
+  .map-side-building-picker > .map-building-eyebrow {
     font-size: 9px;
   }
-  .map-side-building-control select {
-    height: 34px;
-    font-size: 12px;
+  .map-side-building-picker .map-building-pills {
+    display: flex !important;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-top: 5px;
+    padding-bottom: 0;
+  }
+  .map-side-building-picker .map-building-pills button {
+    min-height: 32px;
+    font-size: 11px;
   }
   .mobile-rooms-closed .map-side {
     max-height: 122px !important;
