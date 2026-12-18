@@ -1,5 +1,9 @@
-import app from "./server/pg-index.ts";
+import express from "express";
+import postgresApi from "./server/pg-index.ts";
 
-// Vercel detects this root Express entrypoint and deploys the entire API
-// as one Function. Static Vite output is served separately from /public.
+// Import Express at the root so Vercel detects the native Express framework.
+// Keep the existing PostgreSQL API routes and /api prefixes unchanged.
+const app = express();
+app.use(postgresApi);
+
 export default app;
