@@ -365,6 +365,9 @@ function App() {
   };
   useEffect(() => {
     refresh().catch((e) => setToast(e.message));
+    api("/auth/admin-status").then((result) => {
+      setPrintersAccessGranted(Boolean(result.admin));
+    }).catch(() => setPrintersAccessGranted(false));
   }, []);
   useEffect(() => {
     const allowed = getAvailableFloors(
@@ -2251,7 +2254,8 @@ function App() {
               setPrinterPasswordError("");
               setPasswordBusy(true);
               try {
-                await loginWithName("/printers/verify-add-password", printerPassword);
+                await api("/printers/verify-add-password", "POST", { password: printerPassword });
+                setPrintersAccessGranted(true);
                 setPrinterPasswordOpen(false);
                 setPrinterPassword("");
                 setRoom(pendingPrinterRoom);
@@ -2289,12 +2293,11 @@ function App() {
               </button>
             </div>
             <p className="password-explainer">
-              Пароль разрешает добавление устройства. После проверки откроется
+              ADMIN_PASSWORD разрешает добавление оборудования. После проверки откроется
               карточка принтера, а выбранное помещение сохранится автоматически.
             </p>
-            <ActivityNameField value={actorName} onChange={setActorName} />
             <PasswordField
-              label="Пароль"
+              label="Пароль администратора"
               value={printerPassword}
               onChange={setPrinterPassword}
             />
@@ -2347,7 +2350,7 @@ function App() {
               setPrintersTabPasswordError("");
               setPasswordBusy(true);
               try {
-                await loginWithName("/printers/verify-management-password", printersTabPassword);
+                await api("/printers/verify-management-password", "POST", { password: printersTabPassword });
                 setPrintersAccessGranted(true);
                 setPrintersTabPasswordOpen(false);
                 setPrintersTabPassword("");
@@ -2386,15 +2389,14 @@ function App() {
               </button>
             </div>
             <p className="password-explainer">
-              После проверки пароля откроется список принтеров и инструменты
-              управления оборудованием.
+              После проверки ADMIN_PASSWORD откроется список принтеров и инструменты
+              управления оборудованием. Доступ сохранится до закрытия браузера.
             </p>
-            <ActivityNameField value={actorName} onChange={setActorName} />
             <PasswordField
-              label="Пароль управления"
+              label="Пароль администратора"
               value={printersTabPassword}
               onChange={setPrintersTabPassword}
-              placeholder="Введите пароль управления"
+              placeholder="Введите ADMIN_PASSWORD"
             />
             {printersTabPasswordError && (
               <p className="form-error" role="alert">
