@@ -31,6 +31,20 @@ import { MapView } from "./MapView";
 import { floorPlanRegistry, getAvailableFloors } from "./plans/registry";
 import type { BuildingId, SectionId } from "./plans/types";
 
+import { PrinterDialog } from "./PrinterDialog";
+import { CatalogTools } from "./CatalogTools";
+type Item = { id: number; [k: string]: any };
+type Data = {
+  buildings: Item[];
+  floors: Item[];
+  rooms: Item[];
+  models: Item[];
+  cartridges: Item[];
+  compatibility: Item[];
+  printers: Item[];
+  printerHistory: Item[];
+};
+
 type SavedMapLocation = {
   building: BuildingId;
   part: SectionId;
@@ -69,20 +83,6 @@ function readSavedMapLocation(): SavedMapLocation {
     return DEFAULT_MAP_LOCATION;
   }
 }
-
-import { PrinterDialog } from "./PrinterDialog";
-import { CatalogTools } from "./CatalogTools";
-type Item = { id: number; [k: string]: any };
-type Data = {
-  buildings: Item[];
-  floors: Item[];
-  rooms: Item[];
-  models: Item[];
-  cartridges: Item[];
-  compatibility: Item[];
-  printers: Item[];
-  printerHistory: Item[];
-};
 
 const getPlanDisplayNumber = (mapKey: unknown, fallback: unknown): string => {
   const key = String(mapKey ?? "");
