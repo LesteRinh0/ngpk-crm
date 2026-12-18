@@ -93,6 +93,19 @@ try {
     created.userId = String(createdEditor.body.user.id);
     editorCookie = (await authenticate(editorUsername, editorPassword, "editor")).cookie;
   });
+  await check("staff account changes invalidate existing session", async () => {
+    const nextDisplayName = `${editorDisplayName} updated`;
+    const updated = await request(`/admin/users/${created.userId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ displayName: nextDisplayName }),
+    }, ownerCookie);
+    assert(updated.response.ok, `Обновление учётной записи: HTTP ${updated.response.status} ${JSON.stringify(updated.body)}`);
+    await expectStatus("/models", "POST", {
+      brand: "NGPK", model: "NGPK-STALE-SESSION-CHECK",
+    }, 401, editorCookie);
+    editorCookie = (await authenticate(editorUsername, editorPassword, "editor")).cookie;
+  });
+
   await check("editor cannot perform owner-only printer management", async () => {
     await expectStatus("/printers/999999999", "PUT", {
       inventory: "NGPK-AUTH-CHECK", modelId: 1, status: "Работает",
