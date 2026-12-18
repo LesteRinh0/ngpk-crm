@@ -47,6 +47,7 @@ type Props = {
   printer: Item | null;
   setPrinter: (p: Item | null) => void;
   editMode: boolean;
+  isOwner: boolean;
   setEditMode: (v: boolean) => void;
   onRequestMapManagement: () => void;
   onRestoreRoomLabels: () => void;
@@ -75,6 +76,7 @@ export function MapView({
   printer,
   setPrinter,
   editMode,
+  isOwner,
   setEditMode,
   onRequestMapManagement,
   onRestoreRoomLabels,
@@ -1234,13 +1236,15 @@ export function MapView({
                 </button>
                 {editMode && (
                   <div className="device-actions">
-                    <button
-                      title="Редактировать принтер"
-                      aria-label="Редактировать принтер"
-                      onClick={() => onEditPrinter(p)}
-                    >
-                      <Edit2 size={13} />
-                    </button>
+                    {isOwner && (
+                      <button
+                        title="Редактировать принтер"
+                        aria-label="Редактировать принтер"
+                        onClick={() => onEditPrinter(p)}
+                      >
+                        <Edit2 size={13} />
+                      </button>
+                    )}
                     <button
                       title="Отвязать от помещения"
                       aria-label="Отвязать от помещения"
@@ -1248,14 +1252,16 @@ export function MapView({
                     >
                       <Unlink size={13} />
                     </button>
-                    <button
-                      title="Удалить принтер"
-                      aria-label="Удалить принтер"
-                      className="delete-device"
-                      onClick={() => onDeletePrinter(p)}
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                    {isOwner && (
+                      <button
+                        title="Удалить принтер"
+                        aria-label="Удалить принтер"
+                        className="delete-device"
+                        onClick={() => onDeletePrinter(p)}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -1337,7 +1343,7 @@ export function MapView({
               <Edit2 size={13} />
               {editMode ? "Завершить управление" : "Управление"}
             </button>
-            {editMode && (
+            {editMode && isOwner && (
               <button
                 type="button"
                 className="map-manage-toggle map-restore-labels"
