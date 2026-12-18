@@ -36,6 +36,40 @@ const sessionSecret = String(
   createHash("sha256").update(`${adminPassword}|${legacyEditPassword}|NGPK-CRM`).digest("hex"),
 );
 
+const ADMIN_COOKIE = "ngpk_admin_access";
+const ADMIN_SESSION_TTL_SECONDS = 24 * 60 * 60;
+function readAdminAccess(req: express.Request): boolean {
+  const raw = String(req.headers.cookie || "").split(";").map(x => x.trim())
+    .find(x => x.startsWith(`${ADMIN_COOKIE}=`));
+  if (!raw) return false;
+  try {
+    const token = decodeURIComponent(raw.slice(ADMIN_COOKIE.length + 1));
+    const [payload, signature] = token.split(".");
+    if (!payload || !signature) return false;
+    const expected = createHmac("sha256", sessionSecret).update(payload).digest();
+    const actual = Buffer.from(signature, "base64url");
+    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return false;
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return data.kind === "admin" && Number(data.exp) >= Math.floor(Date.now() / 1000);
+  } catch { return false; }
+}
+function issueAdminAccess(res: express.Response): void {
+  const payload = Buffer.from(JSON.stringify({ kind: "admin", exp: Math.floor(Date.now() / 1000) + ADMIN_SESSION_TTL_SECONDS, nonce: randomUUID() })).toString("base64url");
+  const signature = createHmac("sha256", sessionSecret).update(payload).digest("base64url");
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  res.append("Set-Cookie", `${ADMIN_COOKIE}=${encodeURIComponent(`${payload}.${signature}`)}; HttpOnly; SameSite=Lax; Path=/${secure}`);
+}
+function clearAdminAccess(res: express.Response): void {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  res.append("Set-Cookie", `${ADMIN_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`);
+}
+function isAdminProtectedRequest(req: express.Request): boolean {
+  if (req.path.startsWith("/api/admin/")) return true;
+  if (req.path === "/api/printers" && req.method !== "GET" && req.method !== "HEAD") return true;
+  if (req.path.startsWith("/api/printers/") && req.method !== "GET" && req.method !== "HEAD") return true;
+  return false;
+}
+
 type UserRole = "editor" | "owner";
 type UserSession = {
   userId: string;
@@ -195,25 +229,23 @@ async function getActiveSessionUser(req: express.Request) {
 
 async function writeAccess(req: express.Request, res: express.Response, next: express.NextFunction) {
   const path = req.path;
+  if (req.method === "OPTIONS" ||
+      path === "/api/printers/verify-management-password" ||
+      path === "/api/printers/verify-add-password") return next();
+  if (isAdminProtectedRequest(req)) {
+    if (!readAdminAccess(req)) return res.status(403).json({ error: "Требуется пароль администратора." });
+    return next();
+  }
   if (req.method === "GET" || req.method === "HEAD" ||
       path.startsWith("/api/auth/") ||
       path.endsWith("/import-preview") ||
       path.endsWith("/external-preview")) return next();
-  if (req.method === "OPTIONS") return next();
-
   try {
     const active = await getActiveSessionUser(req);
     if (!active) {
       clearSession(res);
       return res.status(401).json({ error: "Войдите под своей учётной записью, чтобы продолжить." });
     }
-    const { session } = active;
-    const ownerOnly =
-      path.startsWith("/api/admin/users") ||
-      (req.method === "POST" && path === "/api/admin/restore-room-labels") ||
-      (path.startsWith("/api/printers/") && req.method !== "POST" && /^[0-9]+$/.test(path.slice("/api/printers/".length)));
-    if (ownerOnly && session.role !== "owner")
-      return res.status(403).json({ error: "Это действие доступно только владельцу." });
     next();
   } catch (error) {
     console.error("Session validation failed:", error);
@@ -357,12 +389,11 @@ app.post("/api/auth/logout", (_req, res) => {
 });
 
 async function requireOwner(req: express.Request, res: express.Response) {
-  const active = await getActiveSessionUser(req);
-  if (!active || active.session.role !== "owner") {
-    res.status(403).json({ error: "Управление учётными записями доступно только владельцу." });
+  if (!readAdminAccess(req)) {
+    res.status(403).json({ error: "Требуется пароль администратора." });
     return null;
   }
-  return active;
+  return { session: readSession(req) };
 }
 
 app.get("/api/admin/users", async (req, res) => {
@@ -446,9 +477,8 @@ app.patch("/api/admin/users/:id", async (req, res) => {
 
 app.get("/api/admin/activity", async (req, res) => {
   try {
-    const active = await getActiveSessionUser(req);
-    if (!active || active.session.role !== "owner") {
-      return res.status(403).json({ error: "Журнал доступен только владельцу." });
+    if (!readAdminAccess(req)) {
+      return res.status(403).json({ error: "Требуется пароль администратора." });
     }
     await ensureActivityTable(pool);
     const limit = Math.max(1, Math.min(200, Number(req.query.limit) || 100));
@@ -1310,18 +1340,30 @@ app.put("/api/cartridges/:id", async (req, res) => {
 // -----------------------------------------------------------------------------
 // Printer lifecycle, history, external catalog and bulk import API.
 // -----------------------------------------------------------------------------
-// Legacy shared-password endpoints are intentionally disabled.
-// Staff now authenticate once with their own accounts at /api/auth/login.
-for (const legacyPath of [
-  "/api/rooms/verify-edit-password",
-  "/api/printers/verify-add-password",
+// Admin password opens a browser-session-only capability for protected tools.
+for (const adminPath of [
   "/api/printers/verify-management-password",
-  "/api/map/verify-password",
+  "/api/printers/verify-add-password",
 ]) {
-  app.post(legacyPath, (_req, res) =>
-    res.status(410).json({ error: "Вход по общему паролю отключён. Используйте личную учётную запись." }),
-  );
+  app.post(adminPath, (req, res) => {
+    if (!passwordMatches(req.body?.password, adminPassword)) {
+      return res.status(401).json({ error: "Неверный пароль администратора." });
+    }
+    issueAdminAccess(res);
+    return res.json({ ok: true, admin: true });
+  });
 }
+app.post("/api/auth/admin-logout", (_req, res) => {
+  clearAdminAccess(res);
+  res.json({ ok: true });
+});
+
+app.post("/api/rooms/verify-edit-password", (_req, res) =>
+  res.status(410).json({ error: "Используйте обычный вход сотрудника." }),
+);
+app.post("/api/map/verify-password", (_req, res) =>
+  res.status(410).json({ error: "Используйте обычный вход сотрудника." }),
+);
 
 app.post("/api/printers", async (req, res) => {
   try {
