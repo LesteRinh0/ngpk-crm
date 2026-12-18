@@ -13,9 +13,9 @@ export type ActivityInput = {
   entityType: string;
   entityId?: string;
   summary: string;
-  beforeData?: unknown;
-  afterData?: unknown;
-  requestData?: unknown;
+  beforeData?: any;
+  afterData?: any;
+  requestData?: any;
   requestMethod?: string;
   requestPath?: string;
 };
