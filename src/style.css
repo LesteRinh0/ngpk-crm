@@ -11064,3 +11064,237 @@ button.active:not(.status-dot),
     margin-top: 6px;
   }
 }
+
+
+/* Personal account authentication and staff administration */
+.account-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 5px 4px 10px;
+  border: 1px solid #dfe6eb;
+  border-radius: 9px;
+  background: #fff;
+}
+.account-chip-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.account-chip-copy strong {
+  max-width: 170px;
+  overflow: hidden;
+  color: #344455;
+  font-size: 11px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-chip-copy small {
+  margin-top: 3px;
+  color: #84919d;
+  font-size: 9px;
+}
+.account-logout,
+.account-login-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 31px;
+  padding: 0 9px;
+  border: 1px solid #dfe6eb;
+  border-radius: 7px;
+  background: #f7f9fa;
+  color: #536576;
+  font: 600 11px/1 Inter, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+.account-logout:hover,
+.account-login-btn:hover {
+  border-color: #bfcbd5;
+  background: #eef3f6;
+}
+.staff-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+}
+.staff-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.staff-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border: 1px solid #dce3e9;
+  border-radius: 10px;
+  background: #fff;
+}
+.staff-card-disabled {
+  background: #f7f8f9;
+  opacity: .78;
+}
+.staff-card-identity {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 210px;
+  min-width: 0;
+  gap: 4px;
+}
+.staff-card-identity strong {
+  color: #2f4050;
+  font-size: 13px;
+  font-weight: 750;
+}
+.staff-card-identity span {
+  color: #83909d;
+  font-size: 10px;
+}
+.staff-role,
+.staff-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.staff-role-editor {
+  background: #edf2f7;
+  color: #536f8b;
+}
+.staff-role-owner {
+  background: #eaf3ed;
+  color: #3b7653;
+}
+.staff-status.is-active {
+  background: #edf7f0;
+  color: #3b7b56;
+}
+.staff-status.is-disabled {
+  background: #f2eeee;
+  color: #97736e;
+}
+.staff-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.staff-card-actions .secondary-btn,
+.staff-disable-btn,
+.staff-enable-btn {
+  min-height: 31px;
+  padding: 0 9px;
+  border: 1px solid #dfe6eb;
+  border-radius: 7px;
+  background: #fff;
+  color: #5b6b7b;
+  font: 600 10px/1 Inter, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+.staff-disable-btn {
+  border-color: #eedbd7;
+  background: #fffafa;
+  color: #a25d51;
+}
+.staff-enable-btn {
+  border-color: #d7e9dd;
+  background: #f6fbf7;
+  color: #427957;
+}
+.staff-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  width: min(560px, calc(100vw - 28px));
+}
+.staff-form > label,
+.staff-form-grid > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #526170;
+  font-size: 12px;
+  font-weight: 650;
+}
+.staff-form input:not([type="checkbox"]),
+.staff-form select {
+  width: 100%;
+  min-height: 41px;
+  box-sizing: border-box;
+  padding: 0 11px;
+  border: 1px solid #d4dde5;
+  border-radius: 7px;
+  background: #fff;
+  color: #354556;
+  font: 500 12px/1.3 Inter, "Segoe UI", sans-serif;
+}
+.staff-form input:disabled {
+  background: #f3f5f7;
+  color: #83909d;
+}
+.staff-form small {
+  color: #8a96a2;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.staff-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.staff-active-toggle {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+  color: #617181 !important;
+}
+.staff-active-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: #527963;
+}
+.auth-bootstrap-backdrop {
+  z-index: 10000;
+  background: #182531a6;
+}
+.auth-bootstrap-form {
+  max-height: min(92vh, 760px);
+  overflow-y: auto;
+}
+@media (max-width: 760px) {
+  .account-chip-copy strong {
+    max-width: 110px;
+  }
+  .staff-card {
+    gap: 8px;
+    padding: 10px;
+  }
+  .staff-card-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+  .staff-card-actions > * {
+    flex: 1;
+  }
+  .staff-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .auth-bootstrap-form {
+    padding: 18px;
+  }
+}
