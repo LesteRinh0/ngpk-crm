@@ -323,6 +323,7 @@ function App() {
   const [accountLoginOpen, setAccountLoginOpen] = useState(false);
   const [accountLoginPassword, setAccountLoginPassword] = useState("");
   const [accountLoginError, setAccountLoginError] = useState("");
+  const [pendingOwnerSection, setPendingOwnerSection] = useState(false);
   const [bootstrapAdminPassword, setBootstrapAdminPassword] = useState("");
   const [bootstrapUsername, setBootstrapUsername] = useState("");
   const [bootstrapDisplayName, setBootstrapDisplayName] = useState("");
@@ -588,10 +589,19 @@ function App() {
     setAccountLoginError("");
     setPasswordBusy(true);
     try {
-      await loginWithAccount(accountLoginPassword);
+      const user = await loginWithAccount(accountLoginPassword);
       setAccountLoginOpen(false);
       setAccountLoginPassword("");
-      say("Вход выполнен");
+      if (pendingOwnerSection) {
+        setPendingOwnerSection(false);
+        if (user.role === "owner") {
+          setSection("printers");
+        } else {
+          say("Вход выполнен. Раздел «Принтеры» доступен только владельцу.");
+        }
+      } else {
+        say("Вход выполнен");
+      }
     } catch (error: any) {
       setAccountLoginError(error.message || "Не удалось войти");
       setAccountLoginPassword("");
@@ -706,12 +716,13 @@ function App() {
       return;
     }
     if (authUser && authUser.role !== "owner") {
-      say("Раздел «Принтеры» доступен только владельцу. Выйдите и войдите под учётной записью владельца.");
+      say("Раздел «Принтеры» доступен только владельцу.");
       return;
     }
-    setPrintersTabPassword("");
-    setPrintersTabPasswordError("");
-    setPrintersTabPasswordOpen(true);
+    setPendingOwnerSection(true);
+    setAccountLoginError("");
+    setAccountLoginPassword("");
+    setAccountLoginOpen(true);
   };
   const jump = (p: Item) => {
     if (!p.room_id) {
