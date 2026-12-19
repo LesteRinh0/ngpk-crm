@@ -1271,6 +1271,20 @@ export function MapView({
               ПЛАН ЭТАЖА
             </div>
             <div className="mobile-map-nav" aria-label="Навигация по зданию">
+              <label className="mobile-building-select">
+                <span>Корпус</span>
+                <select
+                  aria-label="Выбрать корпус"
+                  value={building}
+                  onChange={(e) => changeBuilding(e.target.value)}
+                >
+                  {data.buildings.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name || "Корпус " + item.id}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label>
                 <span>Часть здания</span>
                 <select
