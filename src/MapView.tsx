@@ -1315,6 +1315,23 @@ export function MapView({
                 </select>
               </label>
             </div>
+            <div className="mobile-floor-quick-pick" aria-label="Быстрый выбор этажа">
+              {allowedFloors.map((floorNumber) => (
+                <button
+                  key={floorNumber}
+                  type="button"
+                  className={floor === floorNumber ? "active" : ""}
+                  aria-pressed={floor === floorNumber}
+                  onClick={() => {
+                    setFloor(floorNumber);
+                    setRoom(null);
+                    setPrinter(null);
+                  }}
+                >
+                  {floorNumber === 0 ? "0 этаж" : String(floorNumber) + " этаж"}
+                </button>
+              ))}
+            </div>
             <h1>
               {getBuildingSection(building as BuildingId, part as SectionId)
                 ?.name || "Часть здания"}
