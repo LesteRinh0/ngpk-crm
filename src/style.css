@@ -11604,3 +11604,21 @@ button.active:not(.status-dot),
     transition: none !important;
   }
 }
+
+
+/* Mobile map: make the building selector the first, full-width navigation control. */
+@media (max-width: 760px) {
+  .mobile-map-nav {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  }
+  .mobile-map-nav .mobile-building-select {
+    grid-column: 1 / -1;
+  }
+  .mobile-map-nav .mobile-building-select select {
+    min-height: 44px !important;
+    height: 44px !important;
+    border-color: #bfcdd8 !important;
+    background: #fff !important;
+    font-weight: 700 !important;
+  }
+}
