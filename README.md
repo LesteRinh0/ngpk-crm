@@ -1,109 +1,634 @@
-# NGPK CRM
+# НГПК CRM — технический паспорт проекта и инструкция для ИИ
 
-NGPK CRM is a React + Vite frontend with an Express API backed by PostgreSQL (Neon).
+> Документ предназначен одновременно для разработчиков и ИИ-агентов, которым передают этот репозиторий для анализа, исправления ошибок и дальнейшей разработки.
+>
+> **Главное правило:** сначала изучи существующую архитектуру и ограничения ниже, затем проверь актуальный код. Не переписывай работающие части «с нуля» и не меняй поведение, данные или доступы без явного согласования.
 
-## Requirements
+## 1. Назначение проекта
 
-- Node.js **20.19+** or **22.12+**.
-- npm.
-- A PostgreSQL database. The production database used by the current project is hosted on Neon.
+НГПК CRM — внутренняя система учёта помещений и принтерного оборудования колледжа.
 
-## Local development
+Основные возможности:
 
-1. Install dependencies:
+- интерактивная карта корпусов, частей зданий и этажей;
+- выбор помещения на плане и просмотр привязанного оборудования;
+- реестр принтеров: инвентарные номера, модели, картриджи, статусы, ответственные, даты обслуживания и местоположения;
+- каталог производителей, моделей принтеров, картриджей и совместимостей;
+- импорт каталогов из CSV/XLSX, экспорт и поиск;
+- поиск сведений о моделях во внешних источниках;
+- история обслуживания отдельных принтеров;
+- журнал действий сотрудников с фильтрами, сравнением изменений и CSV-экспортом;
+- разграничение обычных операций и административных функций;
+- адаптивный интерфейс для компьютеров и телефонов.
 
-   ```powershell
-   npm install
-   ```
+Интерфейс преимущественно русскоязычный. Не меняй существующие названия действий, статусы и тексты без необходимости: сотрудники используют их в ежедневной работе.
 
-2. Create a local environment file:
+## 2. Технологии и общая архитектура
 
-   ```powershell
-   Copy-Item .env.example .env
-   ```
+- Frontend: React, TypeScript, Vite.
+- UI-иконки: lucide-react.
+- Backend: Express, TypeScript.
+- Основная база: PostgreSQL в Neon.
+- Драйвер БД: pg, соединение через пул.
+- Production hosting: Vercel, Express Function и статические файлы на одном домене.
+- Авторизация: подписанные HMAC-SHA256 HttpOnly cookies.
+- Внешний поиск моделей: Bing RSS и необязательные подключаемые JSON-источники.
 
-3. Open `.env` and set the required `DATABASE_URL`, `EDIT_PASSWORD`, and `ADMIN_PASSWORD`. `MAP_PASSWORD` may be omitted (it defaults to `ADMIN_PASSWORD`); `SESSION_SECRET` is optional but recommended as an independent random signing key. Do not commit `.env`.
+Поток запроса:
 
-4. Start the API and frontend together:
+1. React-приложение загружает данные через относительные URL /api/....
+2. В production запрос попадает в Express-приложение, экспортируемое из корневого index.ts.
+3. Express выполняет проверку доступа в server/pg-index.ts.
+4. Обработчики читают или изменяют PostgreSQL через server/database.ts.
+5. Frontend обновляет данные через повторный запрос /api/bootstrap или соответствующий endpoint.
 
-   ```powershell
-   npm run dev
-   ```
+**Единственный актуальный backend для Vercel и Neon — server/pg-index.ts.** Не путай его с устаревшим SQLite backend server/index.ts.
 
-5. Open [http://127.0.0.1:5173](http://127.0.0.1:5173).
+## 3. Карта файлов: куда идти за изменениями
 
-The Vite development server proxies `/api` requests to the PostgreSQL API on port `3002` by default. Change `PG_API_PORT` in `.env` only when you need a different local API port.
+### Frontend
 
-## Checks
+| Файл | Назначение |
+|---|---|
+| src/main.tsx | Корневой React-компонент, состояние приложения, навигация, авторизация, вызовы API, журнал действий и модальные окна |
+| src/MapView.tsx | Отображение карты, переключение корпуса/части/этажа, выбор помещения и действия на карте |
+| src/PrinterDialog.tsx | Создание и редактирование принтера, выбор модели, помещения и картриджа |
+| src/CatalogTools.tsx | Каталог моделей и картриджей, импорт, экспорт, поиск, внешние источники |
+| src/catalogFiles.ts | Разбор CSV/XLSX и нормализация заголовков колонок |
+| src/style.css | Все стили, desktop/mobile layout, модальные окна и уведомления |
+| src/plans/registry.ts | Центральный реестр корпусов, частей зданий, доступных этажей и планов |
+| src/plans/types.ts | Общие типы геометрии, помещений, планов и переходов |
+| src/placementRules.ts | Нормализация категорий помещений и вспомогательные правила размещения |
+| index.html | Исходный HTML-шаблон Vite |
 
-With the API running and the environment variables configured, open a second terminal and run:
+### Источники планов этажей
 
-```powershell
-npm run test:pg:integration
-```
+| Файл | Что содержит |
+|---|---|
+| src/corpus1Plans.ts | Геометрия помещений основной части корпуса 1 |
+| src/upmPlans.ts | Геометрия УПМ корпуса 1 |
+| src/floorPlans.ts | Геометрия основной части корпуса 2 |
+| src/plans/corpus-2/workshops/floor-1.ts | Мастерские корпуса 2, этаж 1 |
+| src/plans/corpus-2/workshops/floor-2.ts | Мастерские корпуса 2, этаж 2 |
+| src/plans/registry.ts | Связывает файлы планов с корпусами, частями и этажами |
 
-The integration test authenticates as editor and owner and exercises model, cartridge, compatibility, printer, history, and role-restriction endpoints. It creates temporary test records and attempts to remove them during cleanup. Run it against a development/test database where possible.
+### Backend и данные
 
-Type check and production frontend build:
+| Файл | Назначение |
+|---|---|
+| index.ts | Production entrypoint: Express API + статика + fallback для React |
+| server/pg-index.ts | Основной PostgreSQL API, авторизация, проверка прав и бизнес-операции |
+| server/database.ts | Подключение к Neon через pg Pool |
+| server/activity.ts | Запись аудита: кто, что, когда и какие данные изменил |
+| server/schema.sql | Эталонное описание основных таблиц PostgreSQL для первоначальной настройки |
+| server/triggers.sql | PostgreSQL-триггеры истории каталога и временных меток |
+| server/catalogSources.ts | Поиск моделей во внешних источниках |
+| scripts/build-vercel.mjs | Production-сборка и копирование frontend build в public |
+| scripts/restore-room-labels.ts | Проверка/восстановление названий и отображаемых номеров помещений |
+| server/pg-integration-test.ts | Интеграционный тест; см. предупреждение в разделе «Проверки» |
 
-```powershell
+### Устаревшие и миграционные части
+
+- server/index.ts — старый SQLite backend. Не подключать его к production и не переносить в Vercel вместо server/pg-index.ts.
+- export-sqlite.mjs и import-to-neon.mjs — инструменты первоначального переноса данных из SQLite. Это не штатная процедура обновления приложения.
+- Файлы SQLite, экспортов и резервных копий не должны попадать в Git.
+- public/index.html и public/assets/ — генерируемые Vercel-сборкой файлы; исходный HTML находится в корневом index.html, исходники приложения — в src/.
+
+Перед изменением любого файла проверь, кто его импортирует и какой backend реально используется.
+
+## 4. Откуда берутся данные: два разных источника
+
+В проекте есть два взаимосвязанных, но не взаимозаменяемых слоя данных.
+
+### 4.1. Neon — рабочие данные
+
+Neon хранит текущие записи:
+
+- корпуса, этажи и части зданий;
+- помещения и их названия;
+- отображаемые номера кабинетов;
+- разрешение/запрет размещения принтеров;
+- модели принтеров;
+- картриджи;
+- совместимость моделей и картриджей;
+- сами принтеры и их местоположения;
+- историю обслуживания;
+- журнал действий;
+- учётные записи старой/дополнительной модели авторизации.
+
+Основная загрузка выполняется endpoint GET /api/bootstrap. Он возвращает корпуса, этажи, части, планы/переходы, помещения, модели, картриджи, совместимости, принтеры и историю принтеров.
+
+Не создавай новые массивы фиктивных рабочих данных во frontend вместо чтения Neon.
+
+### 4.2. TypeScript-планы — геометрия и справочная основа карты
+
+Геометрия помещений, контуры, двери, стены, лестничные блоки и доступность этажей определяются в TypeScript-файлах планов и объединяются через src/plans/registry.ts.
+
+Текущая конфигурация реестра:
+
+| Корпус | Часть | Доступные этажи | Источник геометрии |
+|---|---|---:|---|
+| 1 | Основная часть | 1–4 | src/corpus1Plans.ts |
+| 1 | УПМ | 1–2 | src/upmPlans.ts |
+| 2 | Основная часть | 1–3 | src/floorPlans.ts |
+| 2 | Мастерские | 1–2 | src/plans/corpus-2/workshops/ |
+
+Реестр определяет допустимые корпуса/части/этажи и то, какой план рисовать. Neon содержит рабочие записи помещений и оборудования. MapView связывает геометрию с записями БД через стабильный ключ помещения.
+
+### 4.3. Критически важные идентификаторы помещений
+
+У помещения есть несколько разных идентификаторов:
+
+- rooms.id — первичный ключ PostgreSQL. Не генерировать и не менять вручную.
+- rooms.map_key — стабильный ключ связи записи Neon с комнатой на статическом плане.
+- PlanRoom.key — соответствующий ключ в TypeScript-плане.
+- rooms.number / PlanRoom.number — внутренний порядковый номер, используемый старой структурой и связями.
+- rooms.display_number / PlanRoom.displayNumber — видимый человеку номер кабинета; может содержать буквы и дефисы.
+- rooms.name / PlanRoom.name — название помещения.
+
+**Не путай внутренний number с отображаемым display_number.** Например, видимый номер может быть «29а», «А-12» или «125», а внутренний номер остаётся числовым/стабильным.
+
+**Не меняй PlanRoom.key и rooms.map_key ради косметического переименования.** Это связь с Neon. Потеря или дублирование ключа может отсоединить помещение от принтеров и отобразить не ту запись на плане.
+
+Если нужно изменить только подпись кабинета, сначала выясни, требуется ли изменение текущих данных Neon, исходного TypeScript-плана или обоих слоёв. Не меняй геометрию и ключи при обычном переименовании.
+
+### 4.4. Скрытие и размещение принтеров
+
+- rooms.printer_placement_allowed — рабочий флаг, который backend проверяет при добавлении/перемещении принтера.
+- Запрещённое для размещения помещение не должно принимать новый принтер.
+- Уже установленное устройство не должно автоматически удаляться при запрете размещения.
+- PlanRoom.hiddenOnPlan предназначен для визуального скрытия помещения на плане/в списке; это не удаление записи из Neon.
+- src/placementRules.ts содержит вспомогательную нормализацию названий категорий. Активный PostgreSQL API в первую очередь проверяет сохранённый флаг printer_placement_allowed. Не считай изменение helper-функции достаточным без проверки активного API и данных БД.
+
+## 5. Модель доступа и авторизация
+
+В проекте существуют два механизма входа. Не смешивай их.
+
+### 5.1. Основной пользовательский вход — общий пароль сотрудников
+
+Текущий основной экран входа использует:
+
+- ФИО сотрудника;
+- общий пароль из переменной EDIT_PASSWORD;
+- endpoint POST /api/auth/staff-login;
+- cookie ngpk_staff;
+- срок действия 24 часа.
+
+ФИО нормализуется и сохраняется в localStorage для удобного повторного заполнения. Пароль в localStorage не сохраняется. Cookie HttpOnly, SameSite=Lax, в production добавляется Secure.
+
+Проверка состояния: GET /api/auth/staff-status.
+
+Важно: ФИО вводится самим сотрудником и не подтверждается отдельной учётной записью. Это метка автора для журнала, а не криптографическое доказательство личности. Любой, кто знает общий пароль, технически может указать чужое имя.
+
+### 5.2. Административный доступ
+
+Переменная ADMIN_PASSWORD используется для открытия административных функций.
+
+Проверка выполняется через один из endpoints:
+
+- POST /api/map/verify-password;
+- POST /api/printers/verify-management-password;
+- POST /api/printers/verify-add-password.
+
+После успешной проверки backend выдаёт подписанную cookie ngpk_admin_access. Это session cookie без Max-Age: браузер управляет её сроком жизни. Cookie HttpOnly, SameSite=Lax, Secure в production.
+
+Проверка состояния: GET /api/auth/admin-status. Сброс: POST /api/auth/admin-logout.
+
+Административный доступ нужен для защищённых функций карты, управления принтерами, журнала действий и административных API. Открытие административного доступа записывается в журнал как admin_access, если присутствует сессия сотрудника.
+
+### 5.3. Что обычный сотрудник может делать без ADMIN_PASSWORD
+
+В актуальной логике backend специально разрешены:
+
+- PATCH /api/rooms/:id — изменение номера/названия помещения;
+- POST /api/printers — регистрация нового принтера.
+
+Эти операции всё равно требуют обычную действующую сессию сотрудника. Не добавляй для них повторный запрос ADMIN_PASSWORD без явного решения владельца проекта.
+
+### 5.4. Что остаётся административным
+
+Проверка административной cookie применяется к:
+
+- /api/admin/*;
+- изменяющим запросам к /api/map/*;
+- изменяющим запросам к /api/rooms/*, кроме PATCH /api/rooms/:id;
+- изменяющим запросам к /api/printers/*, кроме POST /api/printers;
+- изменяющим запросам к /api/printers, кроме POST /api/printers.
+
+Следовательно, изменение разрешения установки принтера в помещении (PATCH /api/rooms/:id/placement), редактирование/перемещение/удаление существующего принтера и административное восстановление подписей защищены.
+
+Важная деталь реализации: writeAccess сначала проверяет admin-protected маршруты по ngpk_admin_access, а затем проверяет обычную сессию для остальных изменяющих запросов. Не переставляй проверки и не расширяй исключения без анализа всей матрицы прав.
+
+### 5.5. Дополнительная/старая система app_users
+
+В server/pg-index.ts также сохранены endpoints:
+
+- POST /api/auth/bootstrap-owner;
+- POST /api/auth/login;
+- GET /api/auth/me;
+- GET /api/auth/status;
+- GET/POST /api/admin/users;
+- PATCH /api/admin/users/:id.
+
+Они используют таблицу app_users, роли editor/owner, парольные хэши scrypt и cookie ngpk_session с TTL 8 часов. Таблица создаётся лениво функцией ensureUsersTable.
+
+Текущий основной frontend-вход использует shared staff login, а не этот персональный login flow. Тем не менее endpoints и таблица остаются в backend. Не удаляй их и не объединяй с общей авторизацией без отдельного аудита вызовов и согласования.
+
+### 5.6. Переменные окружения авторизации
+
+- EDIT_PASSWORD — общий пароль сотрудников.
+- ADMIN_PASSWORD — административный пароль и пароль первоначальной настройки владельца.
+- SESSION_SECRET — рекомендуемый независимый секрет подписи cookies.
+
+Если SESSION_SECRET не задан, backend выводит signing key из ADMIN_PASSWORD и EDIT_PASSWORD. Изменение этих паролей при таком режиме делает старые подписанные cookies недействительными.
+
+MAP_PASSWORD присутствует в старом шаблоне .env.example/документации, но текущий server/pg-index.ts проверяет ADMIN_PASSWORD для map verify endpoint. Не рассчитывай на MAP_PASSWORD как на отдельный работающий пароль, пока код явно не будет изменён и протестирован.
+
+Никогда не выводи значения секретов в лог, README, коммиты, issue или ответы пользователю.
+
+## 6. Матрица доступа — краткая памятка
+
+| Действие | Требование |
+|---|---|
+| Открыть карту и читать данные | GET endpoints доступны без admin-cookie; UI при этом показывает основной экран входа сотрудника |
+| Обычные изменяющие операции API | Действующая сессия сотрудника или действующая DB-backed сессия |
+| Изменить номер/название помещения | Сессия сотрудника; admin password не нужен |
+| Добавить новый принтер | Сессия сотрудника; admin password не нужен |
+| Изменить доступность установки принтера в помещении | Административный доступ |
+| Редактировать/переместить/удалить существующий принтер | Административный доступ |
+| Открыть раздел «Принтеры» и «Журнал» в UI | UI требует административный доступ |
+| Читать /api/admin/activity и управлять /api/admin/* | Административная cookie |
+| Восстановить подписи помещений из планов | Административный доступ; операция создаёт резервную копию |
+
+UI-скрытие кнопки не является защитой. Все права должны проверяться сервером.
+
+## 7. API: основные группы endpoints
+
+Все адреса ниже относительные и начинаются с /api.
+
+### Состояние и загрузка
+
+- GET /health — проверка PostgreSQL-соединения.
+- GET /bootstrap — основная загрузка данных приложения.
+- GET /buildings — список корпусов.
+- GET /rooms — помещения.
+
+### Авторизация
+
+- GET /auth/staff-status, POST /auth/staff-login — основной вход сотрудника.
+- GET /auth/admin-status, POST /auth/admin-logout — статус/выход из admin access.
+- POST /map/verify-password, POST /printers/verify-management-password, POST /printers/verify-add-password — выдача административной cookie после проверки ADMIN_PASSWORD.
+- POST /auth/login и POST /auth/bootstrap-owner — отдельный механизм app_users.
+
+### Помещения и карта
+
+- PATCH /rooms/:id — номер и название помещения.
+- PATCH /rooms/:id/placement — разрешение размещения принтера; admin-only.
+- POST /admin/restore-room-labels — восстановление названий и отображаемых номеров из статических планов; admin-only.
+
+### Принтеры
+
+- POST /printers — добавление нового принтера, обычная сессия сотрудника.
+- PUT /printers/:id — изменение существующего принтера, admin-only.
+- PATCH /printers/:id/location — изменение местоположения, admin-only.
+- DELETE /printers/:id — удаление, admin-only.
+- GET /printers/:id/history — история обслуживания.
+
+### Каталог
+
+- GET /catalog/models, GET /catalog/cartridges, GET /catalog/manufacturers.
+- GET /catalog/search-local — локальный поиск.
+- GET /catalog/search/:cartridgeId — поиск совместимости/связанных данных.
+- GET /catalog/external-search — внешний поиск.
+- POST /catalog/external-preview, POST /catalog/external-save — проверка и сохранение внешней модели.
+- POST /catalog/import-preview, POST /catalog/import-commit — импорт.
+- GET /catalog/export, GET /catalog/backup — экспорт/резервные данные.
+- POST/PUT/DELETE endpoints для моделей, картриджей и совместимости находятся в server/pg-index.ts; перед изменением используй фактические сигнатуры и валидацию обработчиков.
+
+### Журнал
+
+- GET /admin/activity — фильтры, статистика, пагинация и записи журнала; admin-only.
+- Журнал заполняется серверной middleware и явными событиями входа/выдачи admin access.
+
+Это обзор основных маршрутов, а не замена чтению обработчиков. При изменении API проверь все frontend-вызовы и права middleware.
+
+## 8. Журнал аудита и история принтеров — не одно и то же
+
+### activity_log
+
+Файл server/activity.ts:
+
+- записывает автора, роль, session_id, действие, тип и ID объекта;
+- для поддерживаемых сущностей сохраняет before_data и after_data;
+- сохраняет очищенные request_data, HTTP method и path;
+- формирует человекочитаемое summary;
+- индексирует дату и автора;
+- журнал доступен через /api/admin/activity.
+
+Middleware обрабатывает успешные изменяющие HTTP-запросы POST/PUT/PATCH/DELETE. Пароли, токены, cookies и другие поля с чувствительными названиями исключаются из request_data. Для импорта большие массивы сокращаются до количества строк и небольшого sample.
+
+Вход сотрудника и открытие admin access записываются отдельными вызовами writeActivity. Неудачные попытки входа не следует считать покрытыми текущим журналом: проверяй конкретный код, прежде чем обещать аудит неуспешных авторизаций.
+
+### printer_history
+
+Это история жизненного цикла конкретного принтера: добавление, перемещение, обслуживание и связанные события. Не заменяй её activity_log и не удаляй записи при косметических изменениях журнала.
+
+### catalog_history
+
+server/triggers.sql содержит PostgreSQL-триггеры истории каталога и поддержки created_at/updated_at. Изменения триггеров требуют проверки реальной схемы Neon и существующих триггеров.
+
+## 9. PostgreSQL: структура и ограничения
+
+Основные таблицы из server/schema.sql:
+
+- buildings;
+- floors;
+- building_sections;
+- rooms;
+- floor_plans;
+- plan_transitions;
+- printer_models;
+- cartridges;
+- compatibility;
+- manufacturers;
+- printers;
+- printer_history;
+- schema_migrations;
+- activity_log.
+
+Дополнительно backend лениво создаёт app_users. activity_log также умеет создаваться через ensureActivityTable.
+
+Ключевые ограничения:
+
+- floors уникальны по (building_id, number);
+- rooms имеют связь с floors;
+- rooms.map_key уникален при непустом значении;
+- инвентарный номер принтера уникален;
+- совместимость уникальна по (cartridge_id, printer_model_id);
+- артикул картриджа имеет частичный уникальный индекс для непустых значений;
+- внешние ключи защищают связи принтеров, помещений, моделей и картриджей.
+
+Перед SQL-изменением:
+1. Прочитай server/schema.sql и обработчик endpoint.
+2. Проверь реальные столбцы и ограничения в целевой базе.
+3. Подготовь безопасную миграцию с обратимым сценарием.
+4. Не удаляй и не пересоздавай рабочие таблицы.
+5. Не запускай массовое обновление без dry-run, резервной копии и подтверждения.
+
+server/schema.sql — описание исходной схемы, а не команда для повторного выполнения на уже заполненной production-базе. server/triggers.sql также нельзя повторно запускать вслепую: сначала проверь существующие функции и триггеры.
+
+## 10. Каталог оборудования и внешние источники
+
+- Основные модели, картриджи и совместимости хранятся в Neon.
+- src/CatalogTools.tsx отвечает за интерфейс каталога, поиск, импорт и экспорт.
+- src/catalogFiles.ts читает CSV/XLSX, нормализует английские и русские названия колонок.
+- server/catalogSources.ts выполняет внешний поиск и нормализует найденные сведения.
+- PRINTOFFICE_CATALOG_SOURCES — необязательный список JSON endpoint-адаптеров, разделённых точкой с запятой.
+- Внешние результаты не должны автоматически считаться достоверными: сохраняй источник и дату проверки, проверяй модель/картридж и совместимость до записи в Neon.
+
+При изменении формата импорта обновляй одновременно:
+1. нормализацию заголовков в src/catalogFiles.ts;
+2. шаблоны и предварительный просмотр в src/CatalogTools.tsx;
+3. серверную валидацию и commit в server/pg-index.ts;
+4. тесты и документацию формата.
+
+Не ослабляй серверную валидацию только ради того, чтобы импорт принял ошибочный файл.
+
+## 11. Адаптивный интерфейс
+
+Мобильная версия — полноценный рабочий интерфейс, а не только уменьшенная desktop-версия.
+
+Ключевые требования:
+
+- выбор корпуса всегда доступен;
+- выбор части здания и этажа не перекрывает друг друга;
+- этаж можно выбрать через select и быстрые кнопки;
+- карта поддерживает сенсорное масштабирование и перемещение;
+- помещения, принтеры и формы должны оставаться доступными;
+- нижняя навигация не должна перекрывать рабочее содержимое;
+- уведомления должны целиком помещаться в viewport и учитывать safe-area;
+- модальные окна должны прокручиваться и не выходить за экран;
+- интерактивные элементы должны иметь удобную touch-area.
+
+Основные компоненты: src/MapView.tsx, src/main.tsx, src/PrinterDialog.tsx, src/CatalogTools.tsx и src/style.css.
+
+CSS исторически содержит несколько блоков переопределений. При мобильных правках обязательно ищи все определения соответствующего селектора и учитывай порядок каскада. Последние правила в файле могут перекрывать более ранние. Не добавляй ещё один конфликтующий блок, не проверив предыдущие.
+
+Основные контрольные ширины: до 760px и до 390px. Проверяй также промежуточную ширину планшета и реальную высоту viewport с браузерными панелями.
+
+После UI-изменений проверяй:
+- корпус 1 и 2;
+- все доступные части и этажи;
+- открытие карточки помещения;
+- добавление принтера;
+- доступ к административным действиям;
+- нижнюю навигацию;
+- toast/уведомления;
+- формы и клавиатуру телефона.
+
+## 12. Переменные окружения
+
+Шаблон: .env.example.
+
+| Переменная | Обязательность | Назначение |
+|---|---|---|
+| DATABASE_URL | Да | Строка подключения к Neon PostgreSQL |
+| EDIT_PASSWORD | Да | Общий пароль сотрудников |
+| ADMIN_PASSWORD | Да | Административный пароль |
+| SESSION_SECRET | Настоятельно рекомендуется | Независимый секрет подписи сессий |
+| PRINTOFFICE_CATALOG_SOURCES | Нет | Дополнительные JSON-источники каталога |
+| PG_API_PORT | Только локально | Порт API, по умолчанию 3002 |
+| PG_API_TEST_URL | Только для тестов | Адрес API для интеграционного теста |
+
+MAP_PASSWORD есть в старом шаблоне, но активный PostgreSQL backend в текущей реализации его не читает.
+
+Не коммить .env, .env.production, реальные DATABASE_URL, пароли, SESSION_SECRET, дампы Neon, пользовательские экспорты и приватные данные. Если секрет случайно попал в Git, простого удаления из последнего коммита недостаточно — его нужно заменить и отдельно разбираться с историей Git.
+
+## 13. Локальный запуск
+
+Требуется Node.js и npm. Используй версию Node, поддерживаемую текущим Vercel-проектом; не меняй runtime без проверки сборки.
+
+~~~bash
+npm ci
+~~~
+
+Создай локальный .env на основе шаблона и заполни тестовыми/разрешёнными секретами:
+
+~~~powershell
+Copy-Item .env.example .env
+~~~
+
+Запуск frontend и PostgreSQL API вместе:
+
+~~~bash
+npm run dev
+~~~
+
+Открой http://127.0.0.1:5173.
+
+Vite проксирует /api на http://127.0.0.1:3002. Если меняешь PG_API_PORT, не забудь согласовать proxy в vite.config.ts.
+
+Полезные команды:
+
+~~~bash
 npm run check:types
 npm run build
-```
-
-## PostgreSQL configuration
-
-The schema is in `server/schema.sql`; PostgreSQL-specific triggers are in `server/triggers.sql`. The current Neon database has already been initialized and populated. Do not re-run the one-time SQLite import against the live database.
-
-## Access control
-
-The API issues signed, HttpOnly session cookies after password verification. Editor and owner sessions have different permissions. Sessions expire after eight hours. Keep all passwords and the session signing key in the hosting provider's environment settings, not in source control.
-
-## Activity journal and staff display names
-
-Staff continue to use the existing shared `EDIT_PASSWORD`; the owner continues to use `ADMIN_PASSWORD`. No separate accounts or passwords are created. On the first protected action, each person enters a display name (up to 48 characters). The browser remembers that name locally and pre-fills it at the next sign-in.
-
-Successful sign-ins and successful create/update/move/delete/import/restore operations are recorded in the Neon `activity_log` table. For supported records, the journal stores before/after snapshots and a short summary. Open the map, use **Управление** with the owner password (or unlock the owner-only Printers section), then select **Журнал**. The API independently enforces owner-only access.
-
-**Identity note:** display names are self-declared labels, not verified identities. Anyone with the shared editor password can choose any display name. The log reliably records which name and role were attached to a signed browser session, but it does not prove a real-world person's identity. Sessions expire after eight hours. Older sessions without a display name must sign in again.
-
-## Vercel deployment
-
-This repository uses Vercel's native **Express** integration. The root `index.ts` exports the PostgreSQL Express app from `server/pg-index.ts` as one Vercel Function. The app serves Vite output and public assets from `public/`, then falls back to `index.html` for client-side routes.
-
-In Vercel Project Settings:
-- Framework Preset: **Express** (or **Other** if Express is not offered).
-- Build Command: `npm run build:vercel`.
-- Output Directory: leave empty.
-- Install Command: `npm ci`.
-- Root Directory: leave empty.
-
-Set these Environment Variables for Production (and Preview, if used): `DATABASE_URL`, `EDIT_PASSWORD`, and `ADMIN_PASSWORD`. `MAP_PASSWORD` is optional and defaults to `ADMIN_PASSWORD`. `SESSION_SECRET` is strongly recommended as an independent random signing key; if omitted, the API derives one from the two passwords.
-
-Vercel serves the static frontend from `public/` and sends API requests to the Express Function. For local development, continue using `npm run dev`.
-
-## Data and secrets
-
-- `.env`, `.env.*` (except the committed template `.env.example`), local SQLite databases, database backups, and generated exports are excluded by `.gitignore`.
-- Never add credentials, database connection strings, user data exports, or database backups to commits.
-- Removing a file from the current branch does not erase it from older Git commits. Historical database files must be removed separately from Git history if permanent removal is required.
-
-## Restore room names and display numbers from the browser
-
-Sign in to **Управление** on the map with the owner password. A **Вернуть кабинеты** action appears beside the management controls. It restores room names and display numbers from the committed floor plans after a confirmation prompt. The API checks the owner session again, creates a backup table named `rooms_labels_backup_*`, and updates only `rooms.name` and `rooms.display_number`. Printer records, printer locations, placement permissions, and history are left unchanged.
-
-## Restore room names and display numbers
-
-The source names and display labels are kept in the static floor plans under `src/`. To inspect differences between those source labels and Neon without changing any data, run:
-
-```powershell
+npm run build:vercel
+npm run test:pg:integration
 npm run restore:room-labels
-```
+~~~
 
-Only after checking the preview, restore room names and display numbers with:
+Перед локальными тестами убедись, что DATABASE_URL указывает на тестовую базу, а не на production Neon.
 
-```powershell
+## 14. Сборка и Vercel
+
+Production entrypoint — корневой index.ts. Он:
+
+1. раздаёт статические файлы из public;
+2. подключает PostgreSQL Express API из server/pg-index.ts;
+3. возвращает index.html для frontend routes;
+4. не маскирует неизвестные /api/* маршруты HTML-страницей.
+
+Vercel build command: npm run build:vercel.
+
+scripts/build-vercel.mjs:
+- удаляет предыдущие сгенерированные public/index.html и public/assets;
+- запускает npm run build (tsc -b && vite build);
+- копирует содержимое dist в public.
+
+Ожидаемые настройки Vercel:
+- Root Directory: корень репозитория;
+- Install Command: npm ci;
+- Build Command: npm run build:vercel;
+- Output Directory: пустой, если проект использует текущую Express-конфигурацию;
+- Environment Variables: DATABASE_URL, EDIT_PASSWORD, ADMIN_PASSWORD, SESSION_SECRET и необходимые дополнительные источники.
+
+Секреты должны быть заданы отдельно для Production и Preview, если обе среды используются. Preview должен использовать безопасную тестовую базу, если планируются интеграционные тесты или изменяющие действия.
+
+В репозитории default branch — main. Перед публикацией проверь в Vercel Project Settings, какая ветка действительно назначена Production Branch. Рабочие/preview-ветки не считать production автоматически. Не меняй main, не запускай Production deployment и не делай rollback без явного разрешения владельца проекта.
+
+Если Vercel сообщает, что npm run build завершился с кодом 1, ищи первую реальную ошибку выше итогового wrapper stack trace: обычно это TSxxxx, ошибка импорта или Vite. Исправляй первопричину, а не последнюю строку BUILD_UTILS_SPAWN_1.
+
+## 15. Проверки и известные ограничения тестов
+
+Минимальная проверка перед отправкой изменений:
+
+1. npm ci;
+2. npm run check:types;
+3. npm run build;
+4. проверить изменённый сценарий в локальном приложении или Preview;
+5. убедиться, что production database и main не изменялись.
+
+**Известное несоответствие:** server/pg-integration-test.ts содержит устаревшие ожидания старой авторизации: обращается к /rooms/verify-edit-password и ожидает cookie ngpk_session. В актуальном коде основной вход сотрудников — /auth/staff-login с cookie ngpk_staff, а /rooms/verify-edit-password возвращает HTTP 410. Поэтому npm run test:pg:integration нельзя считать достоверным подтверждением текущей модели доступа, пока тест не обновлён под реальный flow.
+
+Не запускай интеграционный тест против production Neon: он создаёт и удаляет тестовые записи. Сначала исправь тест, проверь cleanup и используй отдельную тестовую базу.
+
+server/full-test.ts содержит жёстко заданные ожидаемые количества записей и работает с данными БД. Не используй его как универсальный production health check.
+
+Нельзя заявлять, что сборка или тест прошли, если команда фактически не была выполнена или Vercel не показал успешный результат.
+
+## 16. Восстановление подписей помещений
+
+Есть два способа:
+
+- административное действие в интерфейсе карты через POST /api/admin/restore-room-labels;
+- локальный скрипт scripts/restore-room-labels.ts.
+
+Скрипт без флага --apply работает в режиме проверки и не меняет базу:
+
+~~~bash
+npm run restore:room-labels
+~~~
+
+Применение:
+
+~~~bash
 npm run restore:room-labels -- --apply
-```
+~~~
 
-The script backs up the `rooms` table into a timestamped `rooms_labels_backup_*` table, then updates only `rooms.name` and `rooms.display_number` for rooms matched by their stable `map_key`. Printer records, room placement permissions, printer locations, and history are not changed. The script aborts if a plan key is missing from Neon.
+Перед применением скрипт сверяет помещения по map_key. При применении создаёт резервную таблицу rooms_labels_backup_* и изменяет только rooms.name и rooms.display_number. Принтеры, их расположение, printer_placement_allowed и история не должны изменяться.
+
+Не запускай --apply против production без предварительного просмотра результата, проверки резервной копии и явного подтверждения владельца.
+
+## 17. Правила безопасной разработки для будущего ИИ
+
+ИИ-агент обязан соблюдать следующие правила.
+
+### До начала работы
+
+1. Прочитать этот README целиком.
+2. Проверить текущую ветку, HEAD, git status и последние коммиты.
+3. Установить, какая ветка является production в Vercel.
+4. Прочитать реальные файлы, связанные с задачей, и их импорты.
+5. Найти все места вызова API, компонента, CSS-селектора или схемы, которые собирается менять.
+6. Сравнить текущий код с описанием ниже; при расхождении приоритет у фактического кода и подтверждённого поведения production.
+
+### Что нельзя менять без отдельного согласования
+
+- production-ветку, настройки Vercel и production deployment;
+- реальные данные Neon, таблицы, массовые SQL-обновления и миграции;
+- DATABASE_URL, пароли, SESSION_SECRET и правила хранения секретов;
+- модель доступа, длительность сессий, cookie и исключения из middleware;
+- PlanRoom.key, rooms.map_key и связи помещений с принтерами;
+- внутренние ID и связи моделей, картриджей, совместимостей и принтеров;
+- бизнес-правило запрета установки принтеров;
+- существующую историю принтеров и журнал аудита;
+- миграционные скрипты и SQLite-импорт;
+- уже работающие desktop/mobile сценарии.
+
+Если задача требует изменить что-либо из этого списка — сначала объясни последствия и запроси подтверждение.
+
+### Правила внесения изменений
+
+- Делай небольшие, локальные изменения, не переписывай целый файл без необходимости.
+- Не дублируй API-логику на frontend: сервер обязан повторно проверять доступ и валидировать данные.
+- Не доверяй скрытию кнопки как механизму безопасности.
+- Для SQL используй параметризованные запросы. Не конкатенируй пользовательский ввод в SQL.
+- Сохраняй транзакции для операций, меняющих несколько связанных таблиц.
+- Сохраняй стабильные map_key и внешние ключи.
+- Не удаляй существующие endpoints, даже если они выглядят устаревшими, пока не проверены все вызовы и интеграции.
+- Не добавляй секреты, реальные персональные данные и содержимое .env в код, тесты или документацию.
+- Для UI проверяй desktop и mobile; для мобильной версии проверяй реальное поведение touch, safe-area, прокрутку и экранную клавиатуру.
+- Для новых событий аудита используй существующий механизм server/activity.ts, а не отдельную несвязанную таблицу.
+- При изменении форматов импорта обновляй parser, preview, backend validation и tests вместе.
+- Не удаляй поля из API-ответов без проверки всех frontend потребителей.
+
+### После изменений
+
+1. Покажи список изменённых файлов и объясни причину каждой правки.
+2. Запусти доступные typecheck/build проверки.
+3. Проверь целевой сценарий и соседние сценарии, которые могли затронуться.
+4. Проверь diff на случайные изменения и секреты.
+5. Создай понятный commit в рабочей ветке.
+6. Укажи commit SHA и ветку.
+7. Чётко напиши, что проверено, что не проверено и требуется ли Preview.
+8. Не называй Preview production и не утверждай, что деплой успешен без статуса Vercel.
+
+## 18. Приоритет источников истины
+
+Если разные части проекта противоречат друг другу, проверяй в таком порядке:
+
+1. Реальный backend-код и фактические ограничения Neon — для прав, бизнес-логики и сохранённых данных.
+2. Актуальные frontend-компоненты — для реального пользовательского поведения.
+3. src/plans/registry.ts и связанные TypeScript-планы — для геометрии и структуры карты.
+4. server/schema.sql и server/triggers.sql — для понимания базовой схемы и триггеров, с обязательной проверкой реальной БД.
+5. Этот README — архитектурная карта и ограничения.
+6. Старые коммиты, SQLite backend и старые тесты — только как исторический контекст, не как доказательство текущего поведения.
+
+## 19. Контекст текущей линии разработки
+
+На момент последнего обновления этого документа рабочая ветка — rebuild-from-8cfa203. Последний известный коммит перед документацией: fb69947296b3b1a3d8b5a5ef34536dd814c070e0 (мобильная компоновка шапки и уведомлений).
+
+В этой линии были реализованы:
+- общий вход сотрудника по ФИО и EDIT_PASSWORD на 24 часа;
+- отдельный административный доступ по ADMIN_PASSWORD;
+- разрешение сотрудникам переименовывать помещения и добавлять новые принтеры без повторного admin password prompt;
+- журнал действий и административного доступа;
+- мобильный выбор корпуса, части здания и этажа;
+- мобильная адаптация карты, принтеров, модальных окон и уведомлений.
+
+Это историческая отметка, а не гарантия, что указанная ветка уже опубликована в Production. Перед следующими изменениями обязательно сравни текущую ветку с main и фактическим production deployment.
+
+---
+
+**Для ИИ:** если пользователь просит «просто поправить» интерфейс, не считай это разрешением менять схему БД, авторизацию или production. Сначала найди точное место реализации, сохрани текущие правила и проверь, что изменение не нарушает остальные рабочие сценарии.
