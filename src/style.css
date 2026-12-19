@@ -11264,3 +11264,343 @@ button.active:not(.status-dot),
   .activity-card-top time { width: auto; margin-left: auto; }
   .activity-actor { flex: 1; }
 }
+
+
+/* Mobile-first usability pass: reliable floor switching and complete touch UI. */
+.mobile-floor-quick-pick {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  /* Keep the native floor selector above map layers and easy to tap. */
+  .mobile-map-nav {
+    position: relative !important;
+    z-index: 120 !important;
+    grid-template-columns: minmax(0, 1.15fr) minmax(112px, 0.85fr) !important;
+    gap: 8px !important;
+    overflow: visible !important;
+  }
+  .mobile-map-nav label {
+    position: relative;
+    z-index: 121;
+  }
+  .mobile-map-nav select {
+    position: relative;
+    z-index: 122;
+    width: 100% !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    padding: 0 30px 0 10px !important;
+    border: 1px solid #cbd6df !important;
+    border-radius: 11px !important;
+    background-color: #fff !important;
+    color: #263545 !important;
+    font-size: 16px !important;
+    line-height: normal !important;
+    pointer-events: auto !important;
+    touch-action: manipulation;
+  }
+  .mobile-floor-quick-pick {
+    position: relative;
+    z-index: 115;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
+    padding: 1px 0 3px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .mobile-floor-quick-pick::-webkit-scrollbar { display: none; }
+  .mobile-floor-quick-pick button {
+    flex: 0 0 auto;
+    min-width: 54px;
+    min-height: 36px !important;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid #d5dee6;
+    border-radius: 10px;
+    background: #fff;
+    color: #526274;
+    font-size: 12px;
+    font-weight: 700;
+    touch-action: manipulation;
+  }
+  .mobile-floor-quick-pick button.active {
+    border-color: #315d49;
+    background: #e8f1eb;
+    color: #28583f;
+    box-shadow: inset 0 0 0 1px #315d49;
+  }
+  .map-stage-head {
+    position: relative;
+    z-index: 30;
+    overflow: visible !important;
+  }
+  .map-stage-title {
+    position: relative;
+    z-index: 30;
+    overflow: visible !important;
+  }
+  .map-stage-actions {
+    position: relative;
+    z-index: 25;
+  }
+  .map-paper,
+  .map-canvas {
+    min-height: 180px;
+  }
+  .map-canvas {
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+
+  /* Keep every page reachable and scrollable above the fixed bottom navigation. */
+  .app {
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    padding-bottom: calc(70px + env(safe-area-inset-bottom)) !important;
+  }
+  .topbar .nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    height: calc(66px + env(safe-area-inset-bottom)) !important;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom)) !important;
+  }
+  .topbar .navitem {
+    min-height: 48px !important;
+    min-width: 0;
+    font-size: 12px;
+  }
+  .content-page,
+  .printers-page-redesign,
+  .activity-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 12px calc(28px + env(safe-area-inset-bottom)) !important;
+  }
+  .printers-page-heading {
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+  .printers-page-heading > button,
+  .printers-page-heading .primary-btn {
+    width: 100%;
+    min-height: 46px !important;
+    justify-content: center;
+  }
+  .printer-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+  .printer-stat-card {
+    min-width: 0;
+    padding: 10px !important;
+    gap: 8px !important;
+  }
+  .printer-stat-card strong {
+    font-size: 20px !important;
+  }
+  .printer-stat-card span {
+    font-size: 10px !important;
+    line-height: 1.3;
+  }
+  .printers-filter-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 9px !important;
+  }
+  .printer-searchbox {
+    width: 100%;
+    min-height: 46px;
+  }
+  .printer-searchbox input {
+    min-width: 0;
+    width: 100%;
+    font-size: 16px !important;
+  }
+  .printer-filter-controls {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+    width: 100%;
+  }
+  .printer-filter-controls select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px !important;
+    font-size: 14px !important;
+  }
+  .equipment-table.printers-table {
+    display: block;
+    width: 100%;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+  .printers-table .table-head {
+    display: none !important;
+  }
+  .printers-table .printer-table-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 11px 9px !important;
+    width: 100%;
+    margin: 0 0 10px;
+    padding: 13px !important;
+    border: 1px solid #dce4e9;
+    border-radius: 13px;
+    background: #fff;
+    box-sizing: border-box;
+  }
+  .printer-table-row > .printer-inventory-cell {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .printer-table-row > .printer-location-detail,
+  .printer-table-row > .printer-cartridge-cell,
+  .printer-table-row > div:nth-child(4) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .printer-table-row > .printer-location-detail,
+  .printer-table-row > .printer-cartridge-cell {
+    align-items: flex-start;
+    font-size: 11px;
+  }
+  .printer-table-row > div:nth-child(4) {
+    display: flex;
+    align-items: center;
+  }
+  .printer-table-row > .printer-row-actions {
+    grid-column: 1 / -1;
+    display: flex !important;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #edf0f3;
+  }
+  .printer-row-actions button {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+    justify-content: center;
+    border-radius: 10px;
+  }
+  .printer-support-tools {
+    margin-bottom: 12px;
+  }
+  .printer-support-tools summary {
+    align-items: flex-start;
+    gap: 8px;
+    padding: 13px;
+  }
+  .printer-support-content {
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .printer-compat-panel {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Dialogs and management forms: fit the viewport and remain scrollable. */
+  .modal-backdrop {
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding: 10px 8px calc(10px + env(safe-area-inset-bottom)) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal,
+  .map-password-modal {
+    width: 100% !important;
+    max-width: 560px !important;
+    max-height: calc(100dvh - 20px - env(safe-area-inset-bottom)) !important;
+    margin: auto 0 0 !important;
+    padding: 18px 15px !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    border-radius: 17px 17px 12px 12px !important;
+    box-sizing: border-box;
+  }
+  .modal-head {
+    gap: 10px;
+  }
+  .modal-head h2 {
+    font-size: 20px !important;
+    line-height: 1.2;
+  }
+  .modal-actions {
+    position: sticky;
+    bottom: -18px;
+    display: flex;
+    gap: 8px;
+    padding: 12px 0 4px;
+    margin-top: 12px;
+    background: #fff;
+  }
+  .modal-actions button {
+    flex: 1 1 0;
+    min-height: 46px !important;
+  }
+  .form-grid,
+  .printer-form-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .modal input,
+  .modal select,
+  .modal textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px !important;
+    font-size: 16px !important;
+    box-sizing: border-box;
+  }
+  .map-layout .map-side {
+    z-index: 90 !important;
+  }
+  .map-layout .mobile-rooms-header {
+    z-index: 1;
+  }
+  .map-layout .room-info {
+    max-height: min(58dvh, 500px);
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 390px) {
+  .mobile-map-nav {
+    grid-template-columns: minmax(0, 1fr) minmax(108px, 0.85fr) !important;
+    gap: 6px !important;
+  }
+  .mobile-map-nav select {
+    padding-left: 8px !important;
+    font-size: 15px !important;
+  }
+  .mobile-floor-quick-pick button {
+    min-width: 48px;
+    padding: 0 9px;
+  }
+  .printer-filter-controls {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .printers-table .printer-table-row {
+    padding: 11px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-floor-quick-pick button {
+    transition: none !important;
+  }
+}
