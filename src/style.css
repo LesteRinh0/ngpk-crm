@@ -11788,3 +11788,106 @@ button.active:not(.status-dot),
     font-size: 12px !important;
   }
 }
+
+/* Room support tickets */
+.room-ticket-map-marker rect{fill:#e8f0f5;stroke:#8caabd;stroke-width:1.4}
+.room-ticket-map-marker text{fill:#38586c;font:800 10px/1 "DM Sans",Arial,sans-serif}
+.room-ticket-map-marker.urgent rect{fill:#f9e5e2;stroke:#dc877d}
+.room-ticket-map-marker.urgent text{fill:#a6443a}
+.room-ticket-map-marker.important rect{fill:#fbf0d9;stroke:#d3aa5e}
+.room-ticket-map-marker.important text{fill:#876322}
+.room-ticket-summary{display:flex;align-items:flex-start;gap:8px;padding:9px 10px;margin:8px 0;border:1px solid #d5e0e8;border-radius:9px;background:#f0f5f8;color:#486477;font-size:11px;line-height:1.45}
+.room-ticket-summary svg{flex:0 0 auto;margin-top:1px}
+.room-ticket-summary b{color:#294d64}
+.room-ticket-summary small{color:#718696;font-size:inherit}
+.room-ticket-summary.urgent{border-color:#efc5bf;background:#fff1ef;color:#9c4a40}
+.room-ticket-summary.urgent b{color:#963d34}
+.room-ticket-summary.important{border-color:#ead7ac;background:#fff8e9;color:#856321}
+.room-ticket-actions{margin-top:6px}
+.room-ticket-actions .room-create-ticket-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:39px;padding:8px 11px;border:1px solid #c9dbe5;border-radius:8px;background:#f1f6f9;color:#3d6279;font-size:11px;font-weight:700}
+.room-ticket-actions .room-create-ticket-button:hover{border-color:#9db8c8;background:#e7f0f5;color:#294f66}
+
+/* Admin tickets workspace */
+.tickets-page{display:flex;flex-direction:column;gap:16px}
+.tickets-page-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.tickets-page-heading h1{margin:3px 0 5px;color:#273731;font-size:25px;letter-spacing:-.5px}
+.tickets-page-heading p{margin:0;color:#7d8b85;font-size:12px}
+.ticket-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ticket-stat{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px;border:1px solid #e0e7e3;border-radius:11px;background:#fff}
+.ticket-stat span{color:#7d8b84;font-size:11px;font-weight:650}
+.ticket-stat strong{color:#2e4038;font-size:24px;line-height:1;font-variant-numeric:tabular-nums}
+.ticket-stat.urgent strong{color:#b94d42}
+.ticket-stat.important strong{color:#9b742d}
+.ticket-stat.completed strong{color:#3d8864}
+.ticket-toolbar{display:flex;flex-direction:column;gap:11px;padding:13px;border:1px solid #e0e7e3;border-radius:11px;background:#fff}
+.ticket-search{display:flex;align-items:center;gap:9px;min-height:42px;padding:0 11px;border:1px solid #dfe7e2;border-radius:8px;color:#829089;background:#fbfcfb}
+.ticket-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#33443b;font:inherit;font-size:12px}
+.ticket-search input::placeholder{color:#9aa59f}
+.ticket-search button{display:grid;place-items:center;padding:4px;border:0;background:transparent;color:#85918a}
+.ticket-filter-tabs{display:flex;flex-wrap:wrap;gap:7px}
+.ticket-filter-tabs button{min-height:34px;padding:0 12px;border:1px solid #e1e8e4;border-radius:7px;background:#fff;color:#6f7e76;font-size:11px;font-weight:650}
+.ticket-filter-tabs button.active{border-color:#a9cdbb;background:#edf6f1;color:#286449}
+.ticket-day-list{display:flex;flex-direction:column;gap:18px}
+.ticket-day-group{display:flex;flex-direction:column;gap:9px}
+.ticket-day-heading{display:flex;align-items:center;gap:9px;padding:0 2px}
+.ticket-day-heading span{color:#3d5046;font-size:13px;font-weight:750}
+.ticket-day-heading small{color:#94a099;font-size:10px}
+.support-ticket-card{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:15px 16px;border:1px solid #e0e7e3;border-left:3px solid #b8c9d2;border-radius:11px;background:#fff;box-shadow:0 2px 6px #24372d08}
+.support-ticket-card.is-urgent{border-left-color:#d56e63}
+.support-ticket-card.is-important{border-left-color:#c69a48}
+.support-ticket-card.is-completed{border-left-color:#63a17e;opacity:.8}
+.support-ticket-main{flex:1;min-width:0}
+.support-ticket-topline{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-bottom:7px}
+.support-ticket-id{color:#8a9690;font-size:10px;font-weight:700}
+.support-ticket-topline time{color:#7e8b84;font-size:11px;font-variant-numeric:tabular-nums}
+.ticket-status-completed{display:inline-flex;align-items:center;gap:4px;color:#438360;font-size:10px;font-weight:700}
+.support-ticket-main h3{margin:0 0 7px;color:#304239;font-size:14px;line-height:1.35}
+.support-ticket-requester{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 13px;margin-bottom:8px;color:#45574e;font-size:11px}
+.support-ticket-requester a{color:#547a91;text-decoration:none}
+.support-ticket-requester a:hover{text-decoration:underline}
+.support-ticket-issue{margin:0;color:#4b5a52;font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.support-ticket-created-by,.support-ticket-completed-by{display:block;margin-top:8px;color:#8b9690;font-size:10px}
+.support-ticket-actions{display:flex;flex:0 0 auto;flex-direction:column;align-items:stretch;gap:6px;min-width:138px}
+.support-ticket-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:33px;padding:6px 9px;border:1px solid #e0e7e3;border-radius:7px;background:#fff;color:#748179;font-size:10px;font-weight:650;white-space:nowrap}
+.support-ticket-actions .ticket-flag.active.urgent{border-color:#ecc4bf;background:#fff0ee;color:#ad4b40}
+.support-ticket-actions .ticket-flag.active.important{border-color:#ead7ae;background:#fff7e6;color:#8f6c2b}
+.support-ticket-actions .ticket-complete-btn{border-color:#b6d6c3;background:#edf7f0;color:#347653}
+.support-ticket-actions .ticket-complete-btn.secondary{border-color:#e0e7e3;background:#fff;color:#77847c}
+.ticket-empty{padding:38px 18px;border:1px dashed #d6e0da;border-radius:11px;background:#fff;color:#85928a;font-size:12px;text-align:center}
+.ticket-list-note{color:#929e97;font-size:10px;text-align:center}
+
+/* Teacher ticket form */
+.ticket-modal{max-width:540px}
+.ticket-room-context{display:flex;align-items:center;gap:10px;margin-bottom:15px;padding:10px 12px;border:1px solid #dbe6e0;border-radius:9px;background:#f5f8f6;color:#547064}
+.ticket-room-context svg{flex:0 0 auto}
+.ticket-room-context div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ticket-room-context small{color:#87948c;font-size:10px}
+.ticket-room-context b{color:#3f574a;font-size:12px;overflow-wrap:anywhere}
+.ticket-form-field{display:flex;flex-direction:column;gap:6px;margin:0 0 13px;color:#52635a;font-size:11px;font-weight:700}
+.ticket-form-field input,.ticket-form-field textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid #dce5df;border-radius:8px;background:#fff;color:#263b30;font:inherit;font-size:13px;font-weight:400;box-sizing:border-box}
+.ticket-form-field input{min-height:42px}
+.ticket-form-field textarea{min-height:112px;resize:vertical;line-height:1.5}
+.ticket-form-field input:focus,.ticket-form-field textarea:focus{border-color:#87b39b;outline:2px solid #dceee3}
+.ticket-date-note{display:flex;align-items:center;gap:7px;margin:2px 0 7px;color:#54816a;font-size:10px}
+.ticket-privacy-note{margin:0 0 6px;color:#909b94;font-size:10px;line-height:1.45}
+@media (max-width:760px){
+  .topbar .nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .tickets-page{gap:12px}
+  .tickets-page-heading{align-items:stretch;flex-direction:column;gap:9px}
+  .tickets-page-heading>button{width:100%;justify-content:center;min-height:42px}
+  .ticket-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .ticket-stat{padding:11px 12px}
+  .ticket-stat strong{font-size:21px}
+  .ticket-toolbar{padding:10px}
+  .ticket-search input{font-size:16px}
+  .ticket-filter-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .ticket-filter-tabs button{padding:0 7px;min-width:0;white-space:nowrap;font-size:10px}
+  .support-ticket-card{flex-direction:column;gap:12px;padding:13px}
+  .support-ticket-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;min-width:0}
+  .support-ticket-actions .ticket-complete-btn{grid-column:1/-1}
+  .support-ticket-actions button{min-height:40px}
+  .support-ticket-main h3{font-size:13px}
+  .support-ticket-issue{font-size:12px}
+  .ticket-modal-backdrop{align-items:flex-end}
+  .ticket-modal{width:100%;max-height:calc(100dvh - 18px - env(safe-area-inset-bottom));overflow-y:auto}
+}
