@@ -28,6 +28,11 @@ import {
 } from "./plans/registry";
 
 type Item = { id: number; [key: string]: any };
+type TicketRoomSummary = {
+  openCount: number;
+  urgentCount: number;
+  importantCount: number;
+};
 type Data = {
   buildings: Item[];
   floors: Item[];
