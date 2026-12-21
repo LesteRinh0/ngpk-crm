@@ -803,7 +803,7 @@ export function MapView({
                 }
                 className="room-wall"
               />
-              {Boolean(roomTickets?.openCount) && (
+              {roomTickets && roomTickets.openCount > 0 && (
                 <g
                   className={`room-ticket-map-marker ${roomTickets.urgentCount ? "urgent" : roomTickets.importantCount ? "important" : ""}`}
                   pointerEvents="none"
@@ -1204,13 +1204,13 @@ export function MapView({
               <span>{floor === 0 ? "Нулевой этаж" : `${floor} этаж`}</span>
               <span>{printerCountLabel(selectedPrinters.length)}</span>
             </div>
-            {roomTicketSummary[Number(selected.db.id)]?.openCount > 0 && (
-              <div className={`room-ticket-summary ${roomTicketSummary[Number(selected.db.id)].urgentCount ? "urgent" : roomTicketSummary[Number(selected.db.id)].importantCount ? "important" : ""}`}>
+            {roomTicketSummary[Number(selected.db.id)]?.openCount && roomTicketSummary[Number(selected.db.id)].openCount > 0 && (
+              <div className={`room-ticket-summary ${roomTicketSummary[Number(selected.db.id)]?.urgentCount ? "urgent" : roomTicketSummary[Number(selected.db.id)]?.importantCount ? "important" : ""}`}>
                 <MessageSquare size={15} />
                 <span>
-                  Открытых заявок: <b>{roomTicketSummary[Number(selected.db.id)].openCount}</b>
-                  {roomTicketSummary[Number(selected.db.id)].urgentCount > 0 && <small> · Срочных: {roomTicketSummary[Number(selected.db.id)].urgentCount}</small>}
-                  {roomTicketSummary[Number(selected.db.id)].importantCount > 0 && <small> · Важных: {roomTicketSummary[Number(selected.db.id)].importantCount}</small>}
+                  Открытых заявок: <b>{roomTicketSummary[Number(selected.db.id)]?.openCount}</b>
+                  {(roomTicketSummary[Number(selected.db.id)]?.urgentCount || 0) > 0 && <small> · Срочных: {roomTicketSummary[Number(selected.db.id)]?.urgentCount}</small>}
+                  {(roomTicketSummary[Number(selected.db.id)]?.importantCount || 0) > 0 && <small> · Важных: {roomTicketSummary[Number(selected.db.id)]?.importantCount}</small>}
                 </span>
               </div>
             )}
