@@ -1204,7 +1204,7 @@ export function MapView({
               <span>{floor === 0 ? "Нулевой этаж" : `${floor} этаж`}</span>
               <span>{printerCountLabel(selectedPrinters.length)}</span>
             </div>
-            {roomTicketSummary[Number(selected.db.id)]?.openCount && roomTicketSummary[Number(selected.db.id)].openCount > 0 && (
+            {(roomTicketSummary[Number(selected.db.id)]?.openCount || 0) > 0 && (
               <div className={`room-ticket-summary ${roomTicketSummary[Number(selected.db.id)]?.urgentCount ? "urgent" : roomTicketSummary[Number(selected.db.id)]?.importantCount ? "important" : ""}`}>
                 <MessageSquare size={15} />
                 <span>
