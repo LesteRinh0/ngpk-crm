@@ -1416,6 +1416,13 @@ export function MapView({
                 {restoreRoomLabelsBusy ? "Восстанавливаем…" : "Вернуть кабинеты"}
               </button>
             )}
+            {entries.some((entry) => (roomTicketSummary[Number(entry.db.id)]?.openCount || 0) > 0) && (
+              <div className="ticket-map-legend" aria-label="Обозначения заявок на плане">
+                <span><i className="ticket-map-legend-open" /> Есть заявка</span>
+                <span><i className="ticket-map-legend-urgent" /> Срочная</span>
+                <span><i className="ticket-map-legend-important" /> Важная</span>
+              </div>
+            )}
             <span className="room-total">
               <Building2 size={14} />
               {planVisibleRoomCount} помещений
