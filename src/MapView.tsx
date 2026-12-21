@@ -808,22 +808,6 @@ export function MapView({
                 }
                 className="room-wall"
               />
-              {roomTickets && roomTickets.openCount > 0 && (
-                <g
-                  className={`room-ticket-map-marker ${roomTickets.urgentCount ? "urgent" : roomTickets.importantCount ? "important" : ""}`}
-                  pointerEvents="none"
-                >
-                  <title>
-                    {roomTickets.openCount} открытых заявок
-                    {roomTickets.urgentCount ? ", срочных: " + roomTickets.urgentCount : ""}
-                    {roomTickets.importantCount ? ", важных: " + roomTickets.importantCount : ""}
-                  </title>
-                  <rect x={s.x + 5} y={s.y + 5} width="23" height="16" rx="6" />
-                  <text x={s.x + 16.5} y={s.y + 16.5} textAnchor="middle">
-                    {roomTickets.openCount > 9 ? "9+" : roomTickets.openCount}
-                  </text>
-                </g>
-              )}
               {!placementUnavailable && (
                 <text
                   x={
