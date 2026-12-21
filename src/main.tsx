@@ -26,6 +26,10 @@ import {
   Eye,
   EyeOff,
   ClipboardList,
+  MessageSquare,
+  AlertTriangle,
+  CheckCircle2,
+  Flag,
 } from "lucide-react";
 import "./style.css";
 import { MapView } from "./MapView";
@@ -60,6 +64,29 @@ type ActivityEntry = {
   request_method?: string | null;
   request_path?: string | null;
   created_at: string;
+};
+
+type SupportTicket = {
+  id: number | string;
+  room_id: number | null;
+  room_label: string;
+  requester_name: string;
+  requester_phone: string;
+  issue: string;
+  created_by_name: string;
+  status: "open" | "completed";
+  is_urgent: boolean;
+  is_important: boolean;
+  completed_at?: string | null;
+  completed_by?: string;
+  created_at: string;
+  updated_at: string;
+};
+
+type TicketRoomSummary = {
+  openCount: number;
+  urgentCount: number;
+  importantCount: number;
 };
 
 const DISPLAY_NAME_STORAGE_KEY = "ngpk-crm-activity-name-v1";
@@ -301,6 +328,25 @@ type ConfirmationOptions = {
   destructive?: boolean;
 };
 
+function groupTicketsByDate(items: SupportTicket[]) {
+  const groups = new Map<string, { key: string; label: string; items: SupportTicket[] }>();
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const dateKey = (date: Date) => date.getFullYear() + "-" + date.getMonth() + "-" + date.getDate();
+  for (const ticket of items) {
+    const date = new Date(ticket.created_at);
+    if (Number.isNaN(date.getTime())) continue;
+    const key = dateKey(date);
+    let label = date.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+    if (key === dateKey(today)) label = "Сегодня";
+    else if (key === dateKey(yesterday)) label = "Вчера";
+    if (!groups.has(key)) groups.set(key, { key, label, items: [] });
+    groups.get(key)!.items.push(ticket);
+  }
+  return Array.from(groups.values());
+}
+
 function App() {
   const [initialMapLocation] = useState(readSavedMapLocation);
   const [actorName, setActorName] = useState(readSavedDisplayName);
@@ -316,6 +362,19 @@ function App() {
   const [activityError, setActivityError] = useState("");
   const [activityReload, setActivityReload] = useState(0);
   const [activityOffset, setActivityOffset] = useState(0);
+  const [roomTicketSummary, setRoomTicketSummary] = useState<Record<number, TicketRoomSummary>>({});
+  const [ticketRows, setTicketRows] = useState<SupportTicket[]>([]);
+  const [ticketStats, setTicketStats] = useState({ open: 0, urgent: 0, important: 0, completed: 0 });
+  const [ticketLoading, setTicketLoading] = useState(false);
+  const [ticketError, setTicketError] = useState("");
+  const [ticketReload, setTicketReload] = useState(0);
+  const [ticketFilter, setTicketFilter] = useState("open");
+  const [ticketQuery, setTicketQuery] = useState("");
+  const [ticketModalOpen, setTicketModalOpen] = useState(false);
+  const [ticketRoom, setTicketRoom] = useState<Item | null>(null);
+  const [ticketForm, setTicketForm] = useState({ requesterName: actorName, requesterPhone: "", issue: "" });
+  const [ticketSubmitBusy, setTicketSubmitBusy] = useState(false);
+  const [ticketSubmitError, setTicketSubmitError] = useState("");
   const [data, setData] = useState<Data | null>(null),
     [section, setSection] = useState("map"),
     [building, setBuilding] = useState<number>(initialMapLocation.building),
@@ -375,6 +434,19 @@ function App() {
     setData(next);
     return next;
   };
+  const refreshRoomTicketSummary = async () => {
+    const result = await api("/tickets/map-summary");
+    const next: Record<number, TicketRoomSummary> = {};
+    for (const item of result.items || []) {
+      next[Number(item.room_id)] = {
+        openCount: Number(item.open_count || 0),
+        urgentCount: Number(item.urgent_count || 0),
+        importantCount: Number(item.important_count || 0),
+      };
+    }
+    setRoomTicketSummary(next);
+    return next;
+  };
   useEffect(() => {
     refresh().catch((e) => setToast(e.message));
     api("/auth/admin-status").then((result) => {
@@ -384,6 +456,7 @@ function App() {
     api("/auth/staff-status").then((result) => {
       if (result.authenticated && result.user?.displayName) {
         setActorName(result.user.displayName);
+        refreshRoomTicketSummary().catch(() => setRoomTicketSummary({}));
       } else {
         setStaffLoginOpen(true);
       }
@@ -449,6 +522,29 @@ function App() {
       });
     return () => { active = false; };
   }, [section, activityReload, activityOffset, activityQuery, activityActor, activityAction, activityPeriod]);
+
+  useEffect(() => {
+    if (section !== "tickets") return;
+    let active = true;
+    setTicketLoading(true);
+    setTicketError("");
+    api("/admin/tickets?limit=500")
+      .then((result) => {
+        if (!active) return;
+        setTicketRows(Array.isArray(result.items) ? result.items : []);
+        if (result.stats) setTicketStats({
+          open: Number(result.stats.open || 0),
+          urgent: Number(result.stats.urgent || 0),
+          important: Number(result.stats.important || 0),
+          completed: Number(result.stats.completed || 0),
+        });
+      })
+      .catch((error: any) => {
+        if (active) setTicketError(error.message || "Не удалось загрузить заявки");
+      })
+      .finally(() => { if (active) setTicketLoading(false); });
+    return () => { active = false; };
+  }, [section, ticketReload]);
 
   useEffect(() => {
     if (section !== "activity") {
@@ -540,6 +636,7 @@ function App() {
       try { window.localStorage.setItem(DISPLAY_NAME_STORAGE_KEY, displayName); } catch {}
       setStaffLoginPassword("");
       setStaffLoginOpen(false);
+      await refreshRoomTicketSummary().catch(() => setRoomTicketSummary({}));
       say("Вход выполнен. Сеанс действует 24 часа.");
     } catch (error: any) {
       setStaffLoginError(error.message || "Не удалось выполнить вход");
@@ -967,6 +1064,59 @@ function App() {
         y: e.clientY - drag.current.y,
       });
   };
+  const openTicketForm = (targetRoom: Item) => {
+    setTicketRoom(targetRoom);
+    setTicketForm({ requesterName: actorName, requesterPhone: "", issue: "" });
+    setTicketSubmitError("");
+    setTicketModalOpen(true);
+  };
+
+  const submitSupportTicket = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!ticketRoom || ticketSubmitBusy) return;
+    setTicketSubmitBusy(true);
+    setTicketSubmitError("");
+    try {
+      await api("/tickets", "POST", {
+        roomId: ticketRoom.id,
+        requesterName: ticketForm.requesterName,
+        requesterPhone: ticketForm.requesterPhone,
+        issue: ticketForm.issue,
+      });
+      setTicketModalOpen(false);
+      setTicketRoom(null);
+      setTicketForm({ requesterName: actorName, requesterPhone: "", issue: "" });
+      await refreshRoomTicketSummary();
+      say("Заявка отправлена");
+    } catch (error: any) {
+      setTicketSubmitError(error.message || "Не удалось отправить заявку");
+    } finally {
+      setTicketSubmitBusy(false);
+    }
+  };
+
+  const updateSupportTicket = async (ticket: SupportTicket, patch: Record<string, any>) => {
+    try {
+      await api("/admin/tickets/" + ticket.id, "PATCH", patch);
+      setTicketReload((value) => value + 1);
+      await refreshRoomTicketSummary().catch(() => undefined);
+      say("Заявка обновлена");
+    } catch (error: any) {
+      say(error.message || "Не удалось обновить заявку");
+    }
+  };
+
+  const visibleSupportTickets = ticketRows.filter((ticket) => {
+    if (ticketFilter === "open" && ticket.status !== "open") return false;
+    if (ticketFilter === "completed" && ticket.status !== "completed") return false;
+    if (ticketFilter === "urgent" && !ticket.is_urgent) return false;
+    if (ticketFilter === "important" && !ticket.is_important) return false;
+    const term = ticketQuery.trim().toLocaleLowerCase("ru-RU");
+    if (term && ![ticket.requester_name, ticket.requester_phone, ticket.issue, ticket.room_label, ticket.created_by_name]
+      .some((value) => String(value || "").toLocaleLowerCase("ru-RU").includes(term))) return false;
+    return true;
+  });
+
   const requestRoomEdit = (targetRoom: Item) => {
     // Room number/name edits are ordinary staff work; the 24-hour staff
     // session is enforced by the API, without requesting admin access.
@@ -1021,7 +1171,7 @@ function App() {
           {[
             ["map", "Карта", MapIcon],
             ["printers", "Принтеры", Printer],
-            ...(printersAccessGranted ? [["activity", "Журнал", ClipboardList]] : []),
+            ...(printersAccessGranted ? [["activity", "Журнал", ClipboardList], ["tickets", "Заявки", MessageSquare]] : []),
           ].map(([id, label, Icon]: any) => (
             <button
               key={id}
@@ -1247,6 +1397,102 @@ function App() {
           )}
         </main>
       )}
+      {section === "tickets" && (
+        <main className="content-page tickets-page">
+          <div className="tickets-page-heading">
+            <div>
+              <div className="eyebrow">ОБРАЩЕНИЯ СОТРУДНИКОВ</div>
+              <h1>Заявки</h1>
+              <p>Проблемы и вопросы по кабинетам. Новые обращения находятся сверху.</p>
+            </div>
+            <button type="button" className="secondary-btn" onClick={() => setTicketReload((value) => value + 1)} disabled={ticketLoading}>
+              {ticketLoading ? "Обновляем…" : "Обновить"}
+            </button>
+          </div>
+
+          <section className="ticket-stats" aria-label="Сводка заявок">
+            <div className="ticket-stat"><span>Открытые</span><strong>{ticketStats.open.toLocaleString("ru-RU")}</strong></div>
+            <div className="ticket-stat urgent"><span>Срочные</span><strong>{ticketStats.urgent.toLocaleString("ru-RU")}</strong></div>
+            <div className="ticket-stat important"><span>Важные</span><strong>{ticketStats.important.toLocaleString("ru-RU")}</strong></div>
+            <div className="ticket-stat completed"><span>Выполненные</span><strong>{ticketStats.completed.toLocaleString("ru-RU")}</strong></div>
+          </section>
+
+          <section className="ticket-toolbar">
+            <label className="ticket-search">
+              <Search size={16}/>
+              <input value={ticketQuery} onChange={(event) => setTicketQuery(event.target.value)} placeholder="Поиск по ФИО, кабинету, телефону или проблеме"/>
+              {ticketQuery && <button type="button" onClick={() => setTicketQuery("")} aria-label="Очистить поиск"><X size={14}/></button>}
+            </label>
+            <div className="ticket-filter-tabs" role="group" aria-label="Фильтр заявок">
+              {[
+                ["open", "Новые"],
+                ["urgent", "Срочные"],
+                ["important", "Важные"],
+                ["completed", "Выполненные"],
+                ["all", "Все"],
+              ].map(([value, label]) => (
+                <button key={value} type="button" className={ticketFilter === value ? "active" : ""} onClick={() => setTicketFilter(value)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {ticketError && <p className="form-error" role="alert">{ticketError}</p>}
+          {ticketLoading && !ticketRows.length ? (
+            <div className="ticket-empty">Загружаем заявки…</div>
+          ) : visibleSupportTickets.length ? (
+            <div className="ticket-day-list">
+              {groupTicketsByDate(visibleSupportTickets).map((group) => (
+                <section className="ticket-day-group" key={group.key}>
+                  <div className="ticket-day-heading"><span>{group.label}</span><small>{group.items.length} {group.items.length === 1 ? "заявка" : group.items.length < 5 ? "заявки" : "заявок"}</small></div>
+                  {group.items.map((ticket) => (
+                    <article className={`support-ticket-card ${ticket.status === "completed" ? "is-completed" : ""} ${ticket.is_urgent ? "is-urgent" : ticket.is_important ? "is-important" : ""}`} key={ticket.id}>
+                      <div className="support-ticket-main">
+                        <div className="support-ticket-topline">
+                          <span className="support-ticket-id">Заявка №{ticket.id}</span>
+                          <time dateTime={ticket.created_at}>{new Date(ticket.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}</time>
+                          {ticket.status === "completed" && <span className="ticket-status-completed"><CheckCircle2 size={13}/> Выполнена</span>}
+                        </div>
+                        <h3>{ticket.room_label || "Кабинет не указан"}</h3>
+                        <div className="support-ticket-requester">
+                          <b>{ticket.requester_name}</b>
+                          <a href={`tel:${ticket.requester_phone.replace(/[^+\d]/g, "")}`}>{ticket.requester_phone}</a>
+                        </div>
+                        <p className="support-ticket-issue">{ticket.issue}</p>
+                        {ticket.created_by_name && ticket.created_by_name !== ticket.requester_name && (
+                          <small className="support-ticket-created-by">Заявку внёс(ла): {ticket.created_by_name}</small>
+                        )}
+                        {ticket.completed_at && (
+                          <small className="support-ticket-completed-by">
+                            Выполнена {new Date(ticket.completed_at).toLocaleString("ru-RU")}{ticket.completed_by ? " · " + ticket.completed_by : ""}
+                          </small>
+                        )}
+                      </div>
+                      <div className="support-ticket-actions">
+                        <button type="button" className={ticket.is_urgent ? "ticket-flag active urgent" : "ticket-flag"} onClick={() => updateSupportTicket(ticket, { isUrgent: !ticket.is_urgent })}>
+                          <AlertTriangle size={14}/> Срочная
+                        </button>
+                        <button type="button" className={ticket.is_important ? "ticket-flag active important" : "ticket-flag"} onClick={() => updateSupportTicket(ticket, { isImportant: !ticket.is_important })}>
+                          <Flag size={14}/> Важная
+                        </button>
+                        <button type="button" className={ticket.status === "completed" ? "ticket-complete-btn secondary" : "ticket-complete-btn"} onClick={() => updateSupportTicket(ticket, { status: ticket.status === "completed" ? "open" : "completed" })}>
+                          <CheckCircle2 size={14}/> {ticket.status === "completed" ? "Вернуть в работу" : "Выполнена"}
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div className="ticket-empty">
+              {ticketError ? "Не удалось загрузить заявки." : "Заявок по выбранному фильтру нет."}
+            </div>
+          )}
+          {ticketRows.length >= 500 && <div className="ticket-list-note">Показаны последние 500 заявок. Для полной истории используйте поиск и фильтры.</div>}
+        </main>
+      )}
       {section === "map" && (
         <MapView
           data={data}
@@ -1324,6 +1570,8 @@ function App() {
             }
           }}
           onAddPrinter={(r) => requestNewPrinter(r)}
+          onCreateTicket={openTicketForm}
+          roomTicketSummary={roomTicketSummary}
           onEditPrinter={(p) => {
             setEditing(p);
             setModal("printer");
@@ -1980,6 +2228,51 @@ function App() {
             </div>
           </details>
         </main>
+      )}
+      {ticketModalOpen && ticketRoom && (
+        <div className="modal-backdrop ticket-modal-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !ticketSubmitBusy) {
+            setTicketModalOpen(false);
+            setTicketRoom(null);
+          }
+        }}>
+          <form className="modal ticket-modal" onSubmit={submitSupportTicket}>
+            <div className="modal-head">
+              <div>
+                <div className="eyebrow">ОБРАЩЕНИЕ В ТЕХНИЧЕСКУЮ СЛУЖБУ</div>
+                <h2>Создать заявку</h2>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => { setTicketModalOpen(false); setTicketRoom(null); }} aria-label="Закрыть" disabled={ticketSubmitBusy}>
+                <X size={18}/>
+              </button>
+            </div>
+            <div className="ticket-room-context">
+              <MessageSquare size={17}/>
+              <div><small>Кабинет</small><b>{ticketRoom.display_number || ticketRoom.number} · {ticketRoom.name}</b></div>
+            </div>
+            <label className="ticket-form-field">
+              **ФИО**
+              <input value={ticketForm.requesterName} onChange={(event) => setTicketForm((current) => ({ ...current, requesterName: event.target.value }))} autoComplete="name" maxLength={80} required placeholder="Иванов Иван Иванович"/>
+            </label>
+            <label className="ticket-form-field">
+              **Номер телефона**
+              <input type="tel" value={ticketForm.requesterPhone} onChange={(event) => setTicketForm((current) => ({ ...current, requesterPhone: event.target.value }))} autoComplete="tel" maxLength={40} required placeholder="+7 (___) ___-__-__"/>
+            </label>
+            <label className="ticket-form-field">
+              **Суть вопроса или проблемы**
+              <textarea value={ticketForm.issue} onChange={(event) => setTicketForm((current) => ({ ...current, issue: event.target.value }))} rows={5} maxLength={4000} required placeholder="Опишите, что произошло и какая помощь требуется..."/>
+            </label>
+            <div className="ticket-date-note"><CheckCircle2 size={14}/> Дата и время создания проставятся автоматически.</div>
+            <p className="ticket-privacy-note">Контактные данные и текст заявки будут видны только администраторам.</p>
+            {ticketSubmitError && <p className="form-error" role="alert">{ticketSubmitError}</p>}
+            <div className="modal-actions">
+              <button type="button" className="secondary-btn" onClick={() => { setTicketModalOpen(false); setTicketRoom(null); }} disabled={ticketSubmitBusy}>Отмена</button>
+              <button type="submit" className="primary-btn" disabled={ticketSubmitBusy}>
+                <MessageSquare size={15}/>{ticketSubmitBusy ? "Отправляем…" : "Отправить заявку"}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
       {modal === "printer" && (
         <PrinterDialog
