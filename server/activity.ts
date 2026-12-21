@@ -101,6 +101,25 @@ function describeRequest(req: Request): Descriptor {
   if (path === "/api/catalog/import-commit") {
     return { action: "import", entityType: "catalog", entityLabel: "каталог оборудования" };
   }
+  if (path === "/api/tickets" && method === "POST") {
+    return {
+      action: "create",
+      entityType: "ticket",
+      entityLabel: "заявку из кабинета",
+      table: "support_tickets",
+      create: true,
+    };
+  }
+  const supportTicket = path.match(/^\/api\/admin\/tickets\/(\d+)$/);
+  if (supportTicket && method === "PATCH") {
+    return {
+      action: "update",
+      entityType: "ticket",
+      entityLabel: "заявку",
+      table: "support_tickets",
+      id: supportTicket[1],
+    };
+  }
 
   const room = path.match(/^\/api\/rooms\/(\d+)(?:\/placement)?$/);
   if (room && ["PATCH", "PUT", "DELETE"].includes(method)) {
@@ -201,9 +220,19 @@ async function snapshot(pool: Pool, descriptor: Descriptor, responseId?: string)
     return result.rows[0] ?? null;
   }
 
-  const allowedTables = new Set(["rooms", "printers", "printer_models", "cartridges"]);
+  const allowedTables = new Set(["rooms", "printers", "printer_models", "cartridges", "support_tickets"]);
   const id = responseId || descriptor.id;
   if (!allowedTables.has(table) || !id) return null;
+
+  if (table === "support_tickets") {
+    const result = await pool.query(
+      `SELECT id, room_id, room_label, requester_name, issue, created_by_name,
+              status, is_urgent, is_important, completed_at, completed_by, created_at, updated_at
+         FROM support_tickets WHERE id=$1`,
+      [Number(id)],
+    );
+    return result.rows[0] ?? null;
+  }
 
   if (table === "printers") {
     const result = await pool.query(
@@ -232,7 +261,7 @@ function safeRequestData(body: any): Record<string, unknown> {
   if (!body || typeof body !== "object" || Array.isArray(body)) return {};
   const safe: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(body)) {
-    if (/password|secret|token|authorization|cookie/i.test(key)) continue;
+    if (/password|secret|token|authorization|cookie|phone/i.test(key)) continue;
     if (key === "rows" && Array.isArray(value)) {
       safe.rowCount = value.length;
       safe.sample = value.slice(0, 5);
@@ -297,6 +326,15 @@ function summaryFor(
     detail = `${location || "Помещение"}${body.name || row.name ? ` — ${String(body.name || row.name).slice(0, 100)}` : ""}`;
     if (req.path.endsWith("/placement")) {
       detail = `${location || `кабинет №${roomNo}`}: изменена доступность установки принтера`;
+    }
+  } else if (descriptor.entityType === "ticket") {
+    const roomLabel = row.room_label || "кабинет";
+    const requester = row.requester_name || body.requesterName || "";
+    if (descriptor.action === "create") {
+      detail = roomLabel + (requester ? " · " + requester : "");
+    } else {
+      const flags = [row.is_urgent ? "срочная" : "", row.is_important ? "важная" : ""].filter(Boolean).join(", ");
+      detail = roomLabel + " · " + (row.status === "completed" ? "отмечена выполненной" : "обновлена") + (flags ? " · " + flags : "");
     }
   } else if (descriptor.entityType === "printer") {
     const inventory = row.inventory || body.inventory || `ID ${descriptor.id || responseBody?.id || ""}`;
@@ -374,7 +412,7 @@ export function createActivityAuditMiddleware(
       // serverless runtimes from freezing while the log write is still pending.
       void (async () => {
         try {
-          const responseId = body?.id != null ? String(body.id) : "";
+          const responseId = body?.id != null ? String(body.id) : body?.ticket?.id != null ? String(body.ticket.id) : "";
           const entityId = descriptor.id || responseId ||
             (descriptor.compatibilityIds ? descriptor.compatibilityIds.join("/") : "") || "";
           const afterData = descriptor.action === "delete"
