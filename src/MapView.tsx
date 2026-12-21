@@ -17,6 +17,7 @@ import {
   Navigation,
   Unlink,
   Trash2,
+  MessageSquare,
 } from "lucide-react";
 import type { BuildingId, PlanRoom, SectionId } from "./plans/types";
 import {
@@ -54,6 +55,8 @@ type Props = {
   onEditRoom: (r: Item) => void;
   onTogglePlacement: (r: Item) => void;
   onAddPrinter: (r: Item) => void;
+  onCreateTicket: (r: Item) => void;
+  roomTicketSummary: Record<number, TicketRoomSummary>;
   onEditPrinter: (p: Item) => void;
   onDetachPrinter: (p: Item) => void;
   onDeletePrinter: (p: Item) => void;
@@ -82,6 +85,8 @@ export function MapView({
   onEditRoom,
   onTogglePlacement,
   onAddPrinter,
+  onCreateTicket,
+  roomTicketSummary,
   onEditPrinter,
   onDetachPrinter,
   onDeletePrinter,
@@ -727,6 +732,7 @@ export function MapView({
           if (!entry) return null;
           const s = entry.spec;
           const p = printersIn(entry.db),
+            roomTickets = roomTicketSummary[Number(entry.db.id)],
             isSelected = room?.id === entry.db.id,
             placementUnavailable =
               Number(entry.db.printer_placement_allowed) === 0,
@@ -780,17 +786,39 @@ export function MapView({
                 d={roomShape(s)}
                 fill={fill}
                 stroke={
-                  placementUnavailable
-                    ? "#58675e"
-                    : isSelected
-                      ? "#27866a"
-                      : "#87968e"
+                  roomTickets?.urgentCount
+                    ? "#cf6559"
+                    : roomTickets?.importantCount
+                      ? "#c4933c"
+                      : roomTickets?.openCount
+                        ? "#7399b2"
+                        : placementUnavailable
+                          ? "#58675e"
+                          : isSelected
+                            ? "#27866a"
+                            : "#87968e"
                 }
                 strokeWidth={
-                  placementUnavailable ? 1.8 : isSelected ? 3.5 : 2.1
+                  roomTickets?.openCount ? 4 : placementUnavailable ? 1.8 : isSelected ? 3.5 : 2.1
                 }
                 className="room-wall"
               />
+              {Boolean(roomTickets?.openCount) && (
+                <g
+                  className={`room-ticket-map-marker ${roomTickets.urgentCount ? "urgent" : roomTickets.importantCount ? "important" : ""}`}
+                  pointerEvents="none"
+                >
+                  <title>
+                    {roomTickets.openCount} открытых заявок
+                    {roomTickets.urgentCount ? ", срочных: " + roomTickets.urgentCount : ""}
+                    {roomTickets.importantCount ? ", важных: " + roomTickets.importantCount : ""}
+                  </title>
+                  <rect x={s.x + 5} y={s.y + 5} width="23" height="16" rx="6" />
+                  <text x={s.x + 16.5} y={s.y + 16.5} textAnchor="middle">
+                    {roomTickets.openCount > 9 ? "9+" : roomTickets.openCount}
+                  </text>
+                </g>
+              )}
               {!placementUnavailable && (
                 <text
                   x={
@@ -1176,6 +1204,16 @@ export function MapView({
               <span>{floor === 0 ? "Нулевой этаж" : `${floor} этаж`}</span>
               <span>{printerCountLabel(selectedPrinters.length)}</span>
             </div>
+            {roomTicketSummary[Number(selected.db.id)]?.openCount > 0 && (
+              <div className={`room-ticket-summary ${roomTicketSummary[Number(selected.db.id)].urgentCount ? "urgent" : roomTicketSummary[Number(selected.db.id)].importantCount ? "important" : ""}`}>
+                <MessageSquare size={15} />
+                <span>
+                  Открытых заявок: <b>{roomTicketSummary[Number(selected.db.id)].openCount}</b>
+                  {roomTicketSummary[Number(selected.db.id)].urgentCount > 0 && <small> · Срочных: {roomTicketSummary[Number(selected.db.id)].urgentCount}</small>}
+                  {roomTicketSummary[Number(selected.db.id)].importantCount > 0 && <small> · Важных: {roomTicketSummary[Number(selected.db.id)].importantCount}</small>}
+                </span>
+              </div>
+            )}
             {editMode &&
               Number(selected.db.printer_placement_allowed) === 0 &&
               selectedPrinters.length > 0 && (
@@ -1195,6 +1233,15 @@ export function MapView({
                 </button>
               </div>
             )}
+            <div className="room-edit-actions room-ticket-actions">
+              <button
+                className="room-create-ticket-button"
+                onClick={() => onCreateTicket(selected.db)}
+              >
+                <MessageSquare size={15} />
+                Создать заявку
+              </button>
+            </div>
             {(Number(selected.db.printer_placement_allowed) !== 0 ||
               editMode) && (
               <div className="room-edit-actions">
