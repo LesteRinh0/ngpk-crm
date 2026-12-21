@@ -11871,7 +11871,9 @@ button.active:not(.status-dot),
 .ticket-date-note{display:flex;align-items:center;gap:7px;margin:2px 0 7px;color:#54816a;font-size:10px}
 .ticket-privacy-note{margin:0 0 6px;color:#909b94;font-size:10px;line-height:1.45}
 @media (max-width:760px){
-  .topbar .nav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .topbar .nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:2px!important}
+  .topbar .navitem{justify-content:center;min-width:0;padding:0 3px!important;font-size:10px!important;gap:4px!important}
+  .topbar .navitem svg{width:15px;height:15px;flex:0 0 auto}
   .tickets-page{gap:12px}
   .tickets-page-heading{align-items:stretch;flex-direction:column;gap:9px}
   .tickets-page-heading>button{width:100%;justify-content:center;min-height:42px}
